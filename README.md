@@ -1,3 +1,11 @@
+# Aidorix
+
+Aidorix est une version modifiée de [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.5, adaptée le 24 décembre 2026 (nom, icônes, couleurs et serveur par défaut). Aidorix n'est ni affilié à RustDesk ni approuvé par ses auteurs.
+
+Licence : [AGPL-3.0](LICENCE). Droits d'auteur d'origine : Purslane Tech Pte. Ltd. et les contributeurs de RustDesk.
+
+---
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •

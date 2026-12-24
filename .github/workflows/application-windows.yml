@@ -202,10 +202,11 @@ jobs:
         sed -i '/dpiAware/d' res/manifest.xml
         pushd ./libs/portable
         pip3 install -r requirements.txt
-        python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+        mv ../../rustdesk/rustdesk.exe ../../rustdesk/Aidorix.exe
+        python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Aidorix.exe
         popd
         mkdir -p ./SignOutput
-        mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-x86_64.exe
+        mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/Aidorix-${{ env.VERSION }}-x86_64.exe
     - name: Livrer l'application
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
