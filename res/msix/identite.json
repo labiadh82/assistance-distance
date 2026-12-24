@@ -1,0 +1,22 @@
+{
+  "run_id": "",
+  "version": "1.5.5.0",
+  "editeur": "CN=00000000-0000-0000-0000-000000000000",
+  "nom_editeur": "Aidorix",
+  "paquets": [
+    {
+      "fichier": "Aidorix",
+      "nom_paquet": "Aidorix.Essai",
+      "nom_affiche": "Aidorix",
+      "description": "Assistance et bureau à distance",
+      "marqueur": "version-magasin"
+    },
+    {
+      "fichier": "Aidorix-Assistance",
+      "nom_paquet": "Aidorix.Assistance.Essai",
+      "nom_affiche": "Aidorix Assistance",
+      "description": "Recevoir de l'aide à distance",
+      "marqueur": "assistance-rapide"
+    }
+  ]
+}

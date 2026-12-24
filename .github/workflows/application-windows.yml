@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [version-perso]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'res/msix/**', '.github/workflows/paquet-store.yml']
 
 permissions:
   contents: read
@@ -214,6 +214,20 @@ jobs:
         python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Aidorix-Assistance.exe
         popd
         mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/Aidorix-Assistance-${{ env.VERSION }}-x86_64.exe
+    - name: Garder l'application non empaquetee pour le Microsoft Store
+      # Un paquet du Store ne peut pas contenir de pilotes.
+      shell: bash
+      run: |
+        mv ./rustdesk/Aidorix-Assistance.exe ./rustdesk/Aidorix.exe
+        rm -rf ./rustdesk/assistance-rapide ./rustdesk/drivers ./rustdesk/usbmmidd_v2 ./rustdesk/printer_driver_adapter.dll
+        find ./rustdesk -type f | sort
+    - name: Livrer l'application non empaquetee
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: application-non-empaquetee-x64
+        path: ./rustdesk
+        if-no-files-found: error
+        retention-days: 90
     - name: Livrer l'application
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:

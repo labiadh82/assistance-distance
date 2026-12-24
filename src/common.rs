@@ -2516,6 +2516,8 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 const QUICK_SUPPORT_MARKER: &str = "assistance-rapide";
+// Beside the exe in the Microsoft Store package, which cannot install itself.
+const STORE_MARKER: &str = "version-magasin";
 
 fn enable_quick_support() {
     config::HARD_SETTINGS.write().unwrap().extend([
@@ -2538,6 +2540,12 @@ pub fn load_custom_client() {
     let path = path.join("../Resources");
     if path.join(QUICK_SUPPORT_MARKER).is_file() {
         enable_quick_support();
+    }
+    if path.join(STORE_MARKER).is_file() {
+        config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("disable-installation".to_owned(), "Y".to_owned());
     }
     let path = path.join("custom.txt");
     if path.is_file() {

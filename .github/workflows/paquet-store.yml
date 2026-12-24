@@ -1,0 +1,65 @@
+# Met l'application deja fabriquee au format du Microsoft Store (MSIX).
+# Le Store signe lui-meme le paquet. La fabrication d'origine est indiquee dans res/msix/identite.json.
+name: Paquet Microsoft Store
+
+on:
+  push:
+    branches: [version-perso]
+    paths: ['res/msix/**', '.github/workflows/paquet-store.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  paquet:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      with:
+        persist-credentials: false
+    - name: Lire la fabrication d'origine
+      id: origine
+      shell: pwsh
+      run: |
+        $id = Get-Content res/msix/identite.json -Raw | ConvertFrom-Json
+        "run_id=$($id.run_id)" >> $env:GITHUB_OUTPUT
+    - name: Recuperer l'application
+      if: steps.origine.outputs.run_id != ''
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: application-non-empaquetee-x64
+        path: app
+        run-id: ${{ steps.origine.outputs.run_id }}
+        github-token: ${{ github.token }}
+    - name: Fabriquer les paquets
+      if: steps.origine.outputs.run_id != ''
+      shell: pwsh
+      run: ./res/msix/construire.ps1 app sortie
+    - name: Essai d'installation et d'ouverture
+      if: steps.origine.outputs.run_id != ''
+      shell: powershell
+      run: |
+        reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+        $id = Get-Content res/msix/identite.json -Raw | ConvertFrom-Json
+        foreach ($p in $id.paquets) {
+          Add-AppxPackage -Register (Join-Path $env:RUNNER_TEMP "$($p.fichier)\AppxManifest.xml")
+          $paquet = Get-AppxPackage -Name $p.nom_paquet
+          Start-Process "shell:AppsFolder\$($paquet.PackageFamilyName)!Aidorix"
+          Start-Sleep 25
+          $proc = Get-Process Aidorix -ErrorAction SilentlyContinue
+          if (-not $proc) { throw "$($p.fichier) : ne s'ouvre pas" }
+          $proc | ForEach-Object { "$($p.fichier) : ouvert, $($_.Path)" }
+          $proc | Stop-Process -Force
+          Start-Sleep 3
+          Remove-AppxPackage $paquet.PackageFullName
+        }
+    - name: Livrer les paquets
+      if: steps.origine.outputs.run_id != ''
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: paquets-microsoft-store
+        path: sortie/*.msix
+        if-no-files-found: error
+        retention-days: 30
