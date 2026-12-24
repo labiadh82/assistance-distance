@@ -89,10 +89,10 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
+            VALUE "CompanyName", "Aidorix" "\0"
             VALUE "FileDescription", "Aidorix" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
+            VALUE "InternalName", "Aidorix" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. Modified version by Aidorix (AGPL-3.0)." "\0"
             VALUE "OriginalFilename", "Aidorix.exe" "\0"
             VALUE "ProductName", "Aidorix" "\0"

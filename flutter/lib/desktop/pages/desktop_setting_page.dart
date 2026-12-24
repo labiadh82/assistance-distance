@@ -2667,7 +2667,7 @@ class _AboutState extends State<_About> {
                         'https://github.com/labiadh82/assistance-distance/tree/version-perso');
                   },
                   child: const Text(
-                    'Source code (AGPL-3.0, based on RustDesk)',
+                    'Source code (AGPL-3.0)',
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(
@@ -2687,9 +2687,7 @@ class _AboutState extends State<_About> {
                           ),
                           Text(
                             'Aidorix, modified version of RustDesk',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
+                            style: TextStyle(color: Colors.white),
                           )
                         ],
                       ),
