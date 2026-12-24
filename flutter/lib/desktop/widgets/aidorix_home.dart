@@ -35,10 +35,13 @@ class MeetingButton extends StatelessWidget {
         width: double.infinity,
         child: ElevatedButton.icon(
           onPressed: _start,
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
           icon: const Icon(Icons.videocam_outlined, size: 18),
-          label: Text(
-            translate('aidorix_meeting'),
-            overflow: TextOverflow.ellipsis,
+          label: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(translate('aidorix_meeting')),
           ),
         ),
       ),

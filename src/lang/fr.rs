@@ -834,7 +834,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Activer la saisie Unicode"),
         ("unicode-input-tip", "Capturer le texte Unicode envoyé par des outils tels que KeePassXC Auto-Type. Nécessite la source d'entrée 1."),
         ("Remote terminal access requires an active desktop session", "L’accès à distance au terminal nécessite une session de bureau active"),
-        ("aidorix_meeting", "Démarrer une réunion"),
+        ("aidorix_meeting", "Créer une réunion"),
         ("aidorix_meeting_copied", "Lien de la réunion copié. Collez-le pour inviter des participants."),
         ("aidorix_scam_tip", "N’acceptez que si c’est vous qui nous avez appelés. Nous ne demandons jamais votre mot de passe ni votre code bancaire."),
     ].iter().cloned().collect();
