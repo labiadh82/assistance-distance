@@ -55,6 +55,26 @@ jobs:
       uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
       with:
         version: ${{ env.LLVM_VERSION }}
+    - name: Fournir unzip
+      # Le Git Bash des machines windows-2022 n'a plus unzip, requis par flutter-action.
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/outils"
+        cat > "$RUNNER_TEMP/outils/unzip" <<'FIN'
+        #!/usr/bin/env bash
+        archive=; dest=.
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -d) dest="$2"; shift ;;
+            -*) ;;
+            *) archive="$1" ;;
+          esac
+          shift
+        done
+        exec 7z x -y -bso0 -bsp0 "-o$(cygpath -w "$dest")" "$(cygpath -w "$archive")"
+        FIN
+        chmod +x "$RUNNER_TEMP/outils/unzip"
+        cygpath -w "$RUNNER_TEMP/outils" >> "$GITHUB_PATH"
     - name: Install flutter
       id: flutter
       uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
