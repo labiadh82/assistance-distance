@@ -1,12 +1,12 @@
 {
   "run_id": "",
   "version": "1.5.5.0",
-  "editeur": "CN=00000000-0000-0000-0000-000000000000",
-  "nom_editeur": "Aidorix",
+  "editeur": "CN=DA9599C2-ADBB-4316-BA8A-A0BF55EDC6BA",
+  "nom_editeur": "Mohamed Labyadh",
   "paquets": [
     {
       "fichier": "Aidorix",
-      "nom_paquet": "Aidorix.Essai",
+      "nom_paquet": "MohamedLabyadh.Aidorix",
       "nom_affiche": "Aidorix",
       "description": "Assistance et bureau à distance",
       "marqueur": "version-magasin"
