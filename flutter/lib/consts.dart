@@ -138,6 +138,9 @@ const String kOptionAllowRemoteConfigModification =
 const String kOptionVerificationMethod = "verification-method";
 const String kOptionApproveMode = "approve-mode";
 const String kMeetingServer = "https://reunion.aidorix.com";
+const String kDownloadPage = "https://aidorix.com/telechargement/";
+const String kTechnicianDownload =
+    "https://aidorix.com/telechargement/Aidorix-Technicien.exe";
 const String kOptionAllowNumericOneTimePassword =
     "allow-numeric-one-time-password";
 const String kOptionCollapseToolbar = "collapse_toolbar";

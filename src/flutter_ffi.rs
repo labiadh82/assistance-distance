@@ -2814,6 +2814,8 @@ pub fn main_get_common(key: String) -> String {
                     format!("error:{}", e)
                 }
             }
+        } else if key == "is-store-package" {
+            crate::common::is_store_package().to_string()
         } else if let Some(release_page_url) = key.strip_prefix("verified-download-url-") {
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             {

@@ -601,7 +601,7 @@ class _GeneralState extends State<_General> {
             ),
           ),
       ],
-      if (!isWeb && !bind.isCustomClient())
+      if (!isWeb && bind.mainGetCommonSync(key: 'is-store-package') != 'true')
         _OptionCheckBox(
           context,
           'Check for software update on startup',
