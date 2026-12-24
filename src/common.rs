@@ -2515,6 +2515,15 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+const QUICK_SUPPORT_MARKER: &str = "assistance-rapide";
+
+fn enable_quick_support() {
+    config::HARD_SETTINGS.write().unwrap().extend([
+        ("conn-type".to_owned(), "incoming".to_owned()),
+        ("disable-installation".to_owned(), "Y".to_owned()),
+    ]);
+}
+
 pub fn load_custom_client() {
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
@@ -2527,6 +2536,9 @@ pub fn load_custom_client() {
     };
     #[cfg(target_os = "macos")]
     let path = path.join("../Resources");
+    if path.join(QUICK_SUPPORT_MARKER).is_file() {
+        enable_quick_support();
+    }
     let path = path.join("custom.txt");
     if path.is_file() {
         let Ok(data) = std::fs::read_to_string(&path) else {

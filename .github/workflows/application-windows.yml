@@ -207,6 +207,13 @@ jobs:
         popd
         mkdir -p ./SignOutput
         mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/Aidorix-${{ env.VERSION }}-x86_64.exe
+        # Seconde version pour les clients : assistance seule, sans installation.
+        mv ./rustdesk/Aidorix.exe ./rustdesk/Aidorix-Assistance.exe
+        echo oui > ./rustdesk/assistance-rapide
+        pushd ./libs/portable
+        python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/Aidorix-Assistance.exe
+        popd
+        mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/Aidorix-Assistance-${{ env.VERSION }}-x86_64.exe
     - name: Livrer l'application
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
