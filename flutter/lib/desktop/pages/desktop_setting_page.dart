@@ -2686,7 +2686,7 @@ class _AboutState extends State<_About> {
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(
-                            translate('Slogan_tip'),
+                            'Aidorix, modified version of RustDesk',
                             style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white),
