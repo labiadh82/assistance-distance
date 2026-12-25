@@ -837,5 +837,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("aidorix_meeting", ""),
         ("aidorix_meeting_copied", ""),
         ("aidorix_scam_tip", ""),
+        ("Email address", ""),
+        ("Create an account", ""),
+        ("Forgot password?", ""),
    ].iter().cloned().collect();
 }

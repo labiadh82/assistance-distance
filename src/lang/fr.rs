@@ -262,7 +262,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Pinch to Zoom", "Pincer pour zoomer"),
         ("Canvas Zoom", "Zoom sur la vue"),
         ("Reset canvas", "Réinitialiser la vue"),
-        ("No permission of file transfer", "Absence de l’autorisation de transfert de fichiers"),
+        ("No permission of file transfer", "Le PC distant n’autorise pas le transfert de fichiers. Sur ce PC, ouvrez Aidorix, cliquez sur ⋮ puis Sécurité, et cochez « Activer le transfert de fichiers »."),
         ("Note", "Note"),
         ("Connection", "Connexion"),
         ("Share screen", "Partage d’écran"),
@@ -837,5 +837,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("aidorix_meeting", "Créer une réunion"),
         ("aidorix_meeting_copied", "Lien de la réunion copié. Collez-le pour inviter des participants."),
         ("aidorix_scam_tip", "N’acceptez que si c’est vous qui nous avez appelés. Nous ne demandons jamais votre mot de passe ni votre code bancaire."),
+        ("Email address", "Adresse e-mail"),
+        ("Create an account", "Créer un compte"),
+        ("Forgot password?", "Mot de passe oublié ?"),
     ].iter().cloned().collect();
 }

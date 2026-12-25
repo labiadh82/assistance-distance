@@ -1300,6 +1300,9 @@ pub fn get_api_server(api: String, custom: String) -> String {
     res
 }
 
+/// Accounts of the built-in server: sign-in only, no reports about devices or sessions go there.
+const ACCOUNT_SERVER: &str = "https://compte.aidorix.com";
+
 fn get_api_server_(api: String, custom: String) -> String {
     #[cfg(windows)]
     if let Ok(lic) = crate::platform::windows::get_license_from_exe_name() {
@@ -1311,7 +1314,7 @@ fn get_api_server_(api: String, custom: String) -> String {
         return api.to_owned();
     }
     let s0 = get_custom_rendezvous_server(custom);
-    if !s0.is_empty() {
+    if !s0.is_empty() && s0.split(':').next() != Some(config::RENDEZVOUS_SERVERS[0]) {
         let s = crate::increase_port(&s0, -2);
         if s == s0 {
             let s = if hbb_common::is_ipv6_str(&s) && !s.starts_with('[') {
@@ -1324,7 +1327,7 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    ACCOUNT_SERVER.to_owned()
 }
 
 #[inline]
@@ -1337,7 +1340,9 @@ pub fn is_public(url: &str) -> bool {
         return false;
     };
     let host = host.strip_suffix('.').unwrap_or(host);
-    host == "rustdesk.com" || host.ends_with(".rustdesk.com")
+    host == "rustdesk.com"
+        || host.ends_with(".rustdesk.com")
+        || ACCOUNT_SERVER.strip_prefix("https://") == Some(host)
 }
 
 pub fn get_tcp_punch_enabled() -> bool {
@@ -2530,14 +2535,20 @@ fn enable_quick_support() {
     config::HARD_SETTINGS.write().unwrap().extend([
         ("conn-type".to_owned(), "incoming".to_owned()),
         ("disable-installation".to_owned(), "Y".to_owned()),
+        ("disable-account".to_owned(), "Y".to_owned()),
     ]);
 }
 
 pub fn load_custom_client() {
-    config::BUILTIN_SETTINGS
+    config::BUILTIN_SETTINGS.write().unwrap().extend([
+        (keys::OPTION_HIDE_POWERED_BY_ME.to_owned(), "Y".to_owned()),
+        (keys::OPTION_DISABLE_GROUP_PANEL.to_owned(), "Y".to_owned()),
+    ]);
+    // The account server has no address book.
+    config::HARD_SETTINGS
         .write()
         .unwrap()
-        .insert(keys::OPTION_HIDE_POWERED_BY_ME.to_owned(), "Y".to_owned());
+        .insert("disable-ab".to_owned(), "Y".to_owned());
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -3320,6 +3331,16 @@ mod tests {
             get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
             "http://[2001:db8::1]:21114"
         );
+    }
+
+    #[test]
+    fn test_built_in_server_uses_account_server() {
+        for custom in ["", config::RENDEZVOUS_SERVERS[0], "aide.aidorix.com:21116"] {
+            let url = get_api_server_("".to_owned(), custom.to_owned());
+            assert_eq!(url, ACCOUNT_SERVER);
+            assert!(is_public(&url));
+        }
+        assert!(!is_public("https://compte.aidorix.com.evil.test"));
     }
 
     #[test]

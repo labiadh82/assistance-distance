@@ -299,5 +299,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("aidorix_meeting", "Start a meeting"),
         ("aidorix_meeting_copied", "Meeting link copied. Paste it to invite people."),
         ("aidorix_scam_tip", "Accept only if you called us yourself. We never ask for your password or bank code."),
+        ("No permission of file transfer", "The remote computer does not allow file transfer. On that computer, open Aidorix, click ⋮ then Security, and tick 'Enable file transfer'."),
     ].iter().cloned().collect();
 }

@@ -659,7 +659,7 @@ class LoginWidgetUserPass extends StatelessWidget {
           children: [
             const SizedBox(height: 8.0),
             DialogTextField(
-                title: translate(DialogTextField.kUsernameTitle),
+                title: translate('Email address'),
                 controller: username,
                 focusNode: userFocusNode,
                 prefixIcon: DialogTextField.kUsernameIcon,
@@ -692,6 +692,18 @@ class LoginWidgetUserPass extends StatelessWidget {
                     )),
               ),
             ])),
+            const SizedBox(height: 8.0),
+            Wrap(alignment: WrapAlignment.center, children: [
+              for (final link in const {
+                'Create an account': '/inscription',
+                'Forgot password?': '/oubli',
+              }.entries)
+                TextButton(
+                  onPressed: () =>
+                      launchUrl(Uri.parse('$kAccountPage${link.value}')),
+                  child: Text(translate(link.key)),
+                ),
+            ]),
           ],
         ));
   }

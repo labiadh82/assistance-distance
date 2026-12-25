@@ -262,7 +262,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Pinch to Zoom", "قرصة للتكبير"),
         ("Canvas Zoom", "تكبير اللوحة"),
         ("Reset canvas", "إعادة تعيين اللوحة"),
-        ("No permission of file transfer", "لا يوجد اذن نقل الملف"),
+        ("No permission of file transfer", "الجهاز البعيد لا يسمح بنقل الملفات. على ذلك الجهاز، افتح Aidorix واضغط ⋮ ثم الأمان وفعّل نقل الملفات."),
         ("Note", "ملاحظة"),
         ("Connection", "الاتصال"),
         ("Share screen", "مشاركة الشاشة"),
@@ -837,5 +837,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("aidorix_meeting", "بدء اجتماع"),
         ("aidorix_meeting_copied", "تم نسخ رابط الاجتماع. الصقه لدعوة المشاركين."),
         ("aidorix_scam_tip", "اقبل فقط إذا كنت أنت من اتصل بنا. لا نطلب أبدًا كلمة المرور أو الرمز البنكي."),
+        ("Email address", "البريد الإلكتروني"),
+        ("Create an account", "إنشاء حساب"),
+        ("Forgot password?", "هل نسيت كلمة المرور؟"),
     ].iter().cloned().collect();
 }

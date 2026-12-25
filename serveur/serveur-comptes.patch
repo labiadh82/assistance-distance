@@ -1,0 +1,258 @@
+diff --git a/src/comptes.rs b/src/comptes.rs
+new file mode 100644
+index 0000000..421da1a
+--- /dev/null
++++ b/src/comptes.rs
+@@ -0,0 +1,128 @@
++//! Aidorix accounts: only a technician whose account was accepted may ask to control a device.
++//!
++//! `COMPTES_ADRESSE` (host:port, a local service) turns on the encryption of the rendezvous
++//! connection, so that the access token never travels in the clear. `COMPTES_OBLIGATOIRE=Y`
++//! then refuses the requests that come without a valid token.
++use hbb_common::{
++    bail,
++    bytes::BytesMut,
++    log,
++    protobuf::Message as _,
++    rendezvous_proto::{rendezvous_message, KeyExchange, RendezvousMessage},
++    tcp::Encrypt,
++    timeout,
++    tokio::{
++        io::{AsyncReadExt, AsyncWriteExt},
++        net::TcpStream,
++    },
++    ResultType,
++};
++use once_cell::sync::Lazy;
++use sodiumoxide::crypto::{box_, sign};
++
++static ADDRESS: Lazy<String> = Lazy::new(|| std::env::var("COMPTES_ADRESSE").unwrap_or_default());
++static REQUIRED: Lazy<bool> =
++    Lazy::new(|| std::env::var("COMPTES_OBLIGATOIRE").unwrap_or_default() == "Y");
++
++const TIMEOUT: u64 = 3_000;
++const MAX_TOKEN: usize = 100;
++
++pub fn log_settings() {
++    log::info!(
++        "accounts: address={:?} required={}",
++        ADDRESS.as_str(),
++        is_required()
++    );
++}
++
++#[inline]
++pub fn is_enabled() -> bool {
++    !ADDRESS.is_empty()
++}
++
++/// Requiring accounts without a service to ask would lock everyone out silently.
++#[inline]
++pub fn is_required() -> bool {
++    *REQUIRED
++}
++
++/// Why the request is refused, in words for the technician, or `None` when it may go on.
++pub async fn refusal(token: &str) -> Option<String> {
++    if !is_required() {
++        return None;
++    }
++    if token.is_empty() {
++        return Some("Connectez-vous à votre compte Aidorix pour contrôler un ordinateur.".into());
++    }
++    match timeout(TIMEOUT, ask(token)).await {
++        Ok(Ok(true)) => None,
++        Ok(Ok(false)) => Some(
++            "Votre compte Aidorix n'est pas accepté ou votre session a expiré. Reconnectez-vous."
++                .into(),
++        ),
++        Ok(Err(err)) => {
++            log::error!("accounts service: {err}");
++            Some("Le service des comptes Aidorix ne répond pas. Réessayez dans un instant.".into())
++        }
++        Err(_) => {
++            log::error!("accounts service: timeout");
++            Some("Le service des comptes Aidorix ne répond pas. Réessayez dans un instant.".into())
++        }
++    }
++}
++
++async fn ask(token: &str) -> ResultType<bool> {
++    if token.len() > MAX_TOKEN
++        || !token
++            .bytes()
++            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
++    {
++        return Ok(false);
++    }
++    let mut stream = TcpStream::connect(ADDRESS.as_str()).await?;
++    let request = format!(
++        "GET / HTTP/1.0\r\nHost: comptes\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n"
++    );
++    stream.write_all(request.as_bytes()).await?;
++    let mut head = Vec::new();
++    stream.take(1024).read_to_end(&mut head).await?;
++    let status = String::from_utf8_lossy(&head);
++    match status.split_whitespace().nth(1) {
++        Some("204") => Ok(true),
++        Some("403") => Ok(false),
++        other => bail!("unexpected answer {other:?}"),
++    }
++}
++
++/// The server's half of the key exchange that the app does before it sends a token.
++pub struct Handshake {
++    sk: box_::SecretKey,
++}
++
++impl Handshake {
++    pub fn new(server_sk: &sign::SecretKey) -> ResultType<(Self, Vec<u8>)> {
++        let (pk, sk) = box_::gen_keypair();
++        let mut msg = RendezvousMessage::new();
++        msg.set_key_exchange(KeyExchange {
++            keys: vec![sign::sign(&pk.0, server_sk).into()],
++            ..Default::default()
++        });
++        Ok((Self { sk }, msg.write_to_bytes()?))
++    }
++
++    /// The two directions of the connection when `first` answers the exchange, `None` when it is
++    /// an ordinary message from an app that did not take part.
++    pub fn answer(&self, first: &BytesMut) -> ResultType<Option<(Encrypt, Encrypt)>> {
++        let Ok(msg) = RendezvousMessage::parse_from_bytes(first) else {
++            return Ok(None);
++        };
++        let Some(rendezvous_message::Union::KeyExchange(ex)) = msg.union else {
++            return Ok(None);
++        };
++        if ex.keys.len() != 2 {
++            bail!("invalid key exchange message");
++        }
++        let key = Encrypt::decode(&ex.keys[1], &ex.keys[0], &self.sk)?;
++        Ok(Some((Encrypt::new(key.clone()), Encrypt::new(key))))
++    }
++}
+diff --git a/src/lib.rs b/src/lib.rs
+index 8da29a2..9b275d8 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,7 @@
+ mod rendezvous_server;
+ pub use rendezvous_server::*;
+ pub mod common;
++mod comptes;
+ mod database;
+ mod peer;
+ mod version;
+diff --git a/src/rendezvous_server.rs b/src/rendezvous_server.rs
+index dff45eb..fd9b387 100644
+--- a/src/rendezvous_server.rs
++++ b/src/rendezvous_server.rs
+@@ -16,7 +16,7 @@ use hbb_common::{
+         register_pk_response::Result::{TOO_FREQUENT, UUID_MISMATCH},
+         *,
+     },
+-    tcp::{listen_any, FramedStream},
++    tcp::{listen_any, Encrypt, FramedStream},
+     timeout,
+     tokio::{
+         self,
+@@ -51,7 +51,7 @@ const REG_TIMEOUT: i64 = 30_000;
+ type TcpStreamSink = SplitSink<Framed<TcpStream, BytesCodec>, Bytes>;
+ type WsSink = SplitSink<tokio_tungstenite::WebSocketStream<TcpStream>, tungstenite::Message>;
+ enum Sink {
+-    TcpStream(TcpStreamSink),
++    TcpStream(TcpStreamSink, Option<Encrypt>),
+     Ws(WsSink),
+ }
+ type Sender = mpsc::UnboundedSender<Data>;
+@@ -144,6 +144,7 @@ impl RendezvousServer {
+             }),
+         };
+         log::info!("mask: {:?}", rs.inner.mask);
++        crate::comptes::log_settings();
+         log::info!("local-ip: {:?}", rs.inner.local_ip);
+         std::env::set_var("PORT_FOR_API", port.to_string());
+         rs.parse_relay_servers(&get_arg("relay-servers"));
+@@ -495,6 +496,17 @@ impl RendezvousServer {
+                     if let Some(sink) = sink.take() {
+                         self.tcp_punch.lock().await.insert(try_into_v4(addr), sink);
+                     }
++                    if let Some(reason) = crate::comptes::refusal(&rf.token).await {
++                        log::info!("Relay to {} refused from {}: account", rf.id, addr);
++                        let mut msg_out = RendezvousMessage::new();
++                        msg_out.set_relay_response(RelayResponse {
++                            refuse_reason: reason,
++                            ..Default::default()
++                        });
++                        allow_err!(self.send_to_tcp_sync(msg_out, addr).await);
++                        return true;
++                    }
++                    rf.token = Default::default();
+                     if let Some(peer) = self.pm.get_in_memory(&rf.id).await {
+                         let mut msg_out = RendezvousMessage::new();
+                         rf.socket_addr = AddrMangle::encode(addr).into();
+@@ -688,6 +700,15 @@ impl RendezvousServer {
+             });
+             return Ok((msg_out, None));
+         }
++        if let Some(reason) = crate::comptes::refusal(&ph.token).await {
++            log::info!("Control of {} refused from {}: account", ph.id, addr);
++            let mut msg_out = RendezvousMessage::new();
++            msg_out.set_punch_hole_response(PunchHoleResponse {
++                other_failure: reason,
++                ..Default::default()
++            });
++            return Ok((msg_out, None));
++        }
+         let id = ph.id;
+         // punch hole request from A, relay to B,
+         // check if in same intranet first,
+@@ -823,7 +844,11 @@ impl RendezvousServer {
+         if let Some(sink) = sink.as_mut() {
+             if let Ok(bytes) = msg.write_to_bytes() {
+                 match sink {
+-                    Sink::TcpStream(s) => {
++                    Sink::TcpStream(s, encrypt) => {
++                        let bytes = match encrypt {
++                            Some(encrypt) => encrypt.enc(&bytes),
++                            None => bytes,
++                        };
+                         allow_err!(s.send(Bytes::from(bytes)).await);
+                     }
+                     Sink::Ws(ws) => {
+@@ -1177,9 +1202,31 @@ impl RendezvousServer {
+                 }
+             }
+         } else {
+-            let (a, mut b) = Framed::new(stream, BytesCodec::new()).split();
+-            sink = Some(Sink::TcpStream(a));
+-            while let Ok(Some(Ok(bytes))) = timeout(30_000, b.next()).await {
++            let (mut a, mut b) = Framed::new(stream, BytesCodec::new()).split();
++            let mut handshake = None;
++            if let Some(sk) = self.inner.sk.as_ref() {
++                if crate::comptes::is_enabled() {
++                    let (h, hello) = crate::comptes::Handshake::new(sk)?;
++                    a.send(Bytes::from(hello)).await?;
++                    handshake = Some(h);
++                }
++            }
++            sink = Some(Sink::TcpStream(a, None));
++            let mut decrypt: Option<Encrypt> = None;
++            while let Ok(Some(Ok(mut bytes))) = timeout(30_000, b.next()).await {
++                if let Some((enc, dec)) = match handshake.take() {
++                    Some(h) => h.answer(&bytes)?,
++                    None => None,
++                } {
++                    if let Some(Sink::TcpStream(_, encrypt)) = sink.as_mut() {
++                        *encrypt = Some(enc);
++                    }
++                    decrypt = Some(dec);
++                    continue;
++                }
++                if let Some(decrypt) = decrypt.as_mut() {
++                    decrypt.dec(&mut bytes)?;
++                }
+                 if !self.handle_tcp(&bytes, &mut sink, addr, key, ws).await {
+                     break;
+                 }
