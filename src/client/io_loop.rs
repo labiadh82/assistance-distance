@@ -2454,6 +2454,10 @@ impl<T: InvokeUiSession> Remote<T> {
                     Some(misc::Union::ElevationResponse(err)) => {
                         if err.is_empty() {
                             self.handler.msgbox("wait-uac", "", "", "");
+                        } else if err == "No need to elevate" {
+                            // The rights are already there: nothing failed.
+                            self.handler.cancel_msgbox("wait-uac");
+                            self.handler.cancel_msgbox("elevation-error");
                         } else {
                             self.handler.cancel_msgbox("wait-uac");
                             self.handler
