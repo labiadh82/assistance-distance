@@ -442,7 +442,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       });
     }
     if (updateUrl.isNotEmpty && !isCardClosed) {
-      final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
+      final isToUpdate = (isWindows || isMacOS) &&
+          bind.mainIsInstalled() &&
+          !bind.isIncomingOnly();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
         final Uri url = Uri.parse(
