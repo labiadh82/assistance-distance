@@ -755,6 +755,20 @@ impl<T: InvokeUiCM> IpcTaskRunner<T> {
                             #[cfg(target_os = "windows")]
                             if _name == "file" {
                                 self.file_transfer_enabled = *_enabled;
+                                // The clipboard context only follows the saved setting, so start it
+                                // when the permission is granted for this session.
+                                if *_enabled {
+                                    ContextSend::enable(true);
+                                    if ContextSend::is_enabled() {
+                                        allow_err!(
+                                            self.stream
+                                                .send(&Data::ClipboardFile(
+                                                    clipboard::ClipboardFile::MonitorReady
+                                                ))
+                                                .await
+                                        );
+                                    }
+                                }
                             }
                         }
                         Data::Authorize => {

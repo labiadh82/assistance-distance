@@ -912,6 +912,10 @@ impl Connection<'_> {
                             } else if &name == "file" {
                                 conn.file = enabled;
                                 conn.send_permission(Permission::File, enabled).await;
+                                #[cfg(target_os = "windows")]
+                                conn.send_to_cm(ipc::Data::ClipboardFileEnabled(
+                                    conn.file_transfer_enabled(),
+                                ));
                                 #[cfg(feature = "unix-file-copy-paste")]
                                 if !enabled {
                                     conn.try_empty_file_clipboard();
