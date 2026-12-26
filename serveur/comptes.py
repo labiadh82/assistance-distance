@@ -181,7 +181,7 @@ class Page(BaseHTTPRequestHandler):
         b = corps.encode()
         self.send_response(code)
         for k, v in (("Content-Type", type_), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
-                     ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"), ("Strict-Transport-Security", "max-age=31536000"),
+                     ("Referrer-Policy", "same-origin"), ("X-Frame-Options", "DENY"), ("Strict-Transport-Security", "max-age=31536000"),
                      ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src https://aidorix.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"), *plus):
             self.send_header(k, v)
         self.end_headers()
@@ -269,7 +269,8 @@ class Page(BaseHTTPRequestHandler):
             except ValueError:
                 d = None
             return self.api(chemin, d) if isinstance(d, dict) else self.js({"error": "Demande invalide"}, 400)
-        if self.headers.get("Origin") != SITE:
+        origine = self.headers.get("Origin", "null")
+        if origine != SITE and not (origine == "null" and self.headers.get("Sec-Fetch-Site") == "same-origin"):
             return self.page("Demande refusée", "<p>Rouvrez la page et recommencez.</p>", 403)
         f = {k: v[0].strip() if k != "mdp" else v[0] for k, v in parse_qs(brut).items()}
         action = {"/inscription": self.inscription, "/connexion": self.connexion, "/oubli": self.oubli, "/confirmer": self.confirmer,
