@@ -1,0 +1,27 @@
+name: Verif contact
+on: {push: {branches: [controle-app]}}
+permissions: {contents: read}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    steps:
+    - run: |
+        while read h u; do [ "$u" = . ] && u=; c=$(curl -sSL -o f -w '%{http_code}' "https://aidorix.com/$u"); [ "$(sha256sum f|cut -c1-64)" = $h ] && e=IDENTIQUE || e=DIFFERENT; echo "R $c $e /$u"; done <<'L'
+        13fb21b8f8ea6f0e113f91581167fcebffa692d7f8b67cba157795bec294f339 404.html
+        46ad9d98ab31566bc54e0f1ea6ec9840aad946b8fe58f8cd256491740c72e495 aide/
+        030a58024171a916d63f5b8c09b2f4a1005e335d5734c760ed9ae4cfbfb8cb7c contact/
+        604683aa5569304ed52aae241a627ac0f01ee18bb2384a144fba1a21bfc73510 fonctionnalites/
+        a009f60dc32d5d8df28060076456c9b670be4896cf8f4b61ec6ae21b91f5ef4c .
+        de0645d57a37c5f6295754235e3e5a945d93e7b750b2081afb75d0a1b4b63999 securite/
+        25ee19eb7de7f4a9f289e15dba8d332ea989225a0488a006baca87272f49d34c solutions/assistance/
+        a9cc069e87d361cea61623a702646fab1122b8981ffd117947b8efa83a33d059 solutions/
+        81c4be6bb69a78002fd3e8228e8fd1574feac75541746e69b7d208c8abacf4d3 solutions/reunions/
+        69a5ea8d6d8a4dceb9d4218418dfd601070aea224f1f7b4ed849e5c5616004c1 solutions/travail-a-distance/
+        4a4044cdde3454d781106d3b19474575b417cbc8e559c62297deaabdae4f6122 tarifs/
+        7659471a35d7822e41b18fb3ee69e053e1301b257301642cbd18b6584041dc80 telechargement/
+        04110e556a9ac4d4bc1792a4e5190af4a7b89a8377b26b74076beb87e3807a9a assets/site.css?v=7
+        131c8b2752e12b676c7def08937826958f58cdd8a62a24d8a0b38eb66d333bef assets/site.js?v=2
+        L
+        echo "R confidentialite $(curl -s https://aidorix.com/confidentialite/ | grep -c 'Formulaire de contact\|Contact form')"
+        google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,1400 --virtual-time-budget=9000 --screenshot=p.png https://aidorix.com/contact/ 2>/dev/null; base64 -w3000 p.png | sed 's/^/IMAGE live /'
+        echo "OK  "
