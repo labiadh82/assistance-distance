@@ -18,8 +18,11 @@ ECOUTE = os.environ.get("ECOUTE", "127.0.0.1")
 JOUR = 86400
 DUREE = {"confirmer": JOUR, "reinitialiser": 3600, "app": 90 * JOUR, "web": 12 * 3600}
 ESSAIS, FENETRE = 8, 900
-TAILLE_MAX = 16384
+TAILLE_MAX = 32768
 COURRIEL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,24}")
+VITRINE = "https://aidorix.com"
+SUJETS = {"panne": "Une panne", "question": "Une question", "entreprise": "Une entreprise", "abus": "Un abus à signaler"}
+MESSAGES_PAR_JOUR, GARDE_MESSAGES = 40, 180 * JOUR
 ETATS = {"nouveau": "E-mail à confirmer", "attente": "En attente", "actif": "Accepté", "refuse": "Refusé", "bloque": "Bloqué"}
 
 verrou = threading.RLock()
@@ -35,7 +38,9 @@ def ouvrir():
       admin INTEGER NOT NULL DEFAULT 0, cree INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS jetons(empreinte TEXT PRIMARY KEY, compte INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE,
       usage TEXT NOT NULL, appareil TEXT NOT NULL DEFAULT '', expire INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS journal(quand INTEGER NOT NULL, action TEXT NOT NULL, compte INTEGER, par INTEGER);""")
+    CREATE TABLE IF NOT EXISTS journal(quand INTEGER NOT NULL, action TEXT NOT NULL, compte INTEGER, par INTEGER);
+    CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, courriel TEXT NOT NULL, sujet TEXT NOT NULL,
+      identifiant TEXT NOT NULL DEFAULT '', texte TEXT NOT NULL, cree INTEGER NOT NULL);""")
     return b
 
 
@@ -104,8 +109,10 @@ def trop(cle, maxi=ESSAIS, compter=True):
         return depasse
 
 
-def envoyer(a, sujet, texte):
+def envoyer(a, sujet, texte, repondre_a=None):
     m = EmailMessage()
+    if repondre_a:
+        m["Reply-To"] = repondre_a
     m["From"] = os.environ.get("EXPEDITEUR", "Aidorix <contact@aidorix.com>")
     m["To"], m["Subject"] = a, sujet
     m.set_content(texte + "\n\nAidorix\nhttps://aidorix.com\n")
@@ -138,12 +145,12 @@ def lien_confirmation(c):
             f"{SITE}/confirmer?j={creer_jeton(c['id'], 'confirmer')}\n\nSi vous n'avez pas demandé de compte Aidorix, ignorez ce message.")
 
 
-CSS = """body{margin:0;background:#10233f;font:17px/1.6 Inter,system-ui,sans-serif;color:#33465c}main{width:min(30rem,100% - 2rem);margin:3rem auto;background:#fff;border-radius:14px;padding:2rem}
-main.large{width:min(62rem,100% - 2rem)}h1{font-size:1.7rem;line-height:1.2;color:#10233f;margin:0 0 1rem}label{display:block;margin:1rem 0 .3rem;color:#10233f;font-weight:600}
-input{width:100%;box-sizing:border-box;font:inherit;padding:.65rem .8rem;border:1px solid #8fa2b5;border-radius:8px}button{font:600 1rem Inter,system-ui,sans-serif;background:#2ed5a9;color:#10233f;border:0;border-radius:8px;padding:.75rem 1.2rem;margin-top:1.3rem;cursor:pointer}
-button.s{background:#e4eaf0}a{color:#0a7559}.erreur{background:#fdecea;color:#8c1d13;padding:.7rem 1rem;border-radius:8px}:focus-visible{outline:3px solid #2ed5a9;outline-offset:2px}img{display:block;height:34px;margin:2.2rem auto 0}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.7rem .5rem;border-bottom:1px solid #d8e1ea;vertical-align:top}td form{display:inline}td button{margin:0 .3rem .3rem 0;padding:.45rem .8rem}.t{overflow-x:auto}small{color:#5b6d80}p a{padding-block:.6rem}p{overflow-wrap:break-word}
-@media(max-width:700px){main{margin:1.5rem auto;padding:1.4rem}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:1px solid #d8e1ea;padding:.9rem 0}td{border:0;padding:.1rem 0;overflow-wrap:anywhere}td:nth-child(3)::before{content:"Demandé le "}td:nth-child(4){font-weight:600;color:#10233f}td form{display:inline-block}td button{margin:.6rem .5rem 0 0;padding:.75rem 1.3rem}td br+small:empty{display:none}form>button{width:100%}td form>button{width:auto}}"""
+CSS = """body{margin:0;background:#0b1626;font:17px/1.6 Inter,system-ui,sans-serif;color:#33465c}main{width:min(30rem,100% - 2rem);margin:3rem auto;background:#fff;border-radius:14px;padding:2rem}
+main.large{width:min(62rem,100% - 2rem)}h1{font-size:1.7rem;line-height:1.2;color:#0b1626;margin:0 0 1rem}label{display:block;margin:1rem 0 .3rem;color:#0b1626;font-weight:600}
+input{width:100%;box-sizing:border-box;font:inherit;padding:.65rem .8rem;border:1px solid #8fa2b5;border-radius:8px}button{font:600 1rem Inter,system-ui,sans-serif;background:#22c58b;color:#0b1626;border:0;border-radius:8px;padding:.75rem 1.2rem;margin-top:1.3rem;cursor:pointer}
+button.s{background:#e4eaf0}a{color:#0a7559}.erreur{background:#fdecea;color:#8c1d13;padding:.7rem 1rem;border-radius:8px}:focus-visible{outline:3px solid #22c58b;outline-offset:2px}img{display:block;height:34px;margin:2.2rem auto 0}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.7rem .5rem;border-bottom:1px solid #e2e8f0;vertical-align:top}td form{display:inline}td button{margin:0 .3rem .3rem 0;padding:.45rem .8rem}.t{overflow-x:auto}small{color:#5b6d80}article{border-top:1px solid #e2e8f0;padding:1.2rem 0}h2{font-size:1.1rem;color:#0b1626;margin:0}.msg{white-space:pre-wrap;overflow-wrap:anywhere}p a{padding-block:.6rem}p{overflow-wrap:break-word}
+@media(max-width:700px){main{margin:1.5rem auto;padding:1.4rem}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:1px solid #e2e8f0;padding:.9rem 0}td{border:0;padding:.1rem 0;overflow-wrap:anywhere}td:nth-child(3)::before{content:"Demandé le "}td:nth-child(4){font-weight:600;color:#0b1626}td form{display:inline-block}td button{margin:.6rem .5rem 0 0;padding:.75rem 1.3rem}td br+small:empty{display:none}form>button{width:100%}td form>button{width:auto}}"""
 e = html.escape
 
 
@@ -193,8 +200,8 @@ class Page(BaseHTTPRequestHandler):
         self.repondre(code, f'<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{e(titre)} | Aidorix</title><style>{CSS}</style>'
                       f'<a href="https://aidorix.com"><img src="https://aidorix.com/assets/logo.svg" alt="Aidorix"></a><main{" class=large" if large else ""}><h1>{e(titre)}</h1>{err}{corps}</main></html>', "text/html; charset=utf-8", plus)
 
-    def js(self, objet, code=200):
-        self.repondre(code, json.dumps(objet, ensure_ascii=False), "application/json; charset=utf-8")
+    def js(self, objet, code=200, plus=()):
+        self.repondre(code, json.dumps(objet, ensure_ascii=False), "application/json; charset=utf-8", plus)
 
     def aller(self, ou, plus=()):
         self.repondre(303, "", "text/plain", (("Location", ou), *plus))
@@ -224,11 +231,15 @@ class Page(BaseHTTPRequestHandler):
             return self.page("Confirmer votre adresse", formulaire("/confirmer", f'<input type="hidden" name="j" value="{e(p.get("j", ""))}">', "Confirmer mon adresse"))
         if u.path == "/nouveau-mot-de-passe":
             return self.page("Choisir un mot de passe", formulaire("/nouveau-mot-de-passe", f'<input type="hidden" name="j" value="{e(p.get("j", ""))}">' + MDP, "Enregistrer"))
+        if u.path == "/contact":
+            return self.aller(VITRINE + "/contact/")
         c, _ = self.session()
-        if u.path in ("/", "/admin"):
+        if u.path == "/messages" and c and c["admin"] and c["etat"] == "actif":
+            return self.messages()
+        if u.path in ("/", "/admin", "/messages"):
             if not c:
                 return self.aller("/connexion")
-            if u.path == "/admin" or c["admin"]:
+            if u.path != "/" or c["admin"]:
                 return self.admin(c) if c["admin"] else self.page("Page introuvable", "", 404)
             return self.page(f"Bonjour {c['nom']}", {"actif": "<p>Votre compte est accepté. Ouvrez Aidorix, puis connectez-vous avec cet e-mail et votre mot de passe.</p>",
                              "attente": "<p>Votre demande est en attente. Vous recevrez un e-mail dès qu'elle sera traitée.</p>"}.get(c["etat"], "<p>Ce compte n'est pas actif.</p>") + formulaire("/sortie", "", "Se déconnecter"))
@@ -242,7 +253,8 @@ class Page(BaseHTTPRequestHandler):
                 b = []
             lignes += (f"<tr><td><strong>{e(c['nom'])}</strong><br><small>{e(c['societe'])}</small></td><td>{e(c['courriel'])}</td><td>{time.strftime('%d/%m/%Y', time.gmtime(c['cree']))}</td><td>{ETATS[c['etat']]}</td><td>"
                        + "".join(f'<form method="post" action="/admin"><input type="hidden" name="id" value="{c["id"]}"><input type="hidden" name="action" value="{a}"><button class="{k}">{t}</button></form>' for a, t, k in b) + "</td></tr>")
-        self.page("Demandes et comptes", f'<div class="t"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Demandé le</th><th>État</th><th>Action</th></tr></thead><tbody>{lignes}</tbody></table></div>' + formulaire("/sortie", "", "Se déconnecter"), large=True)
+        n = un("SELECT count(*) n FROM messages")["n"]
+        self.page("Demandes et comptes", f'<p><a href="/messages">Messages reçus ({n})</a></p><div class="t"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Demandé le</th><th>État</th><th>Action</th></tr></thead><tbody>{lignes}</tbody></table></div>' + formulaire("/sortie", "", "Se déconnecter"), large=True)
 
     def corps(self):
         try:
@@ -271,12 +283,54 @@ class Page(BaseHTTPRequestHandler):
                 d = None
             return self.api(chemin, d) if isinstance(d, dict) else self.js({"error": "Demande invalide"}, 400)
         origine = self.headers.get("Origin", "null")
+        if chemin == "/contact":
+            return self.contact(brut, origine)
         if origine != SITE and not (origine == "null" and self.headers.get("Sec-Fetch-Site") == "same-origin"):
             return self.page("Demande refusée", "<p>Rouvrez la page et recommencez.</p>", 403)
         f = {k: v[0].strip() if k != "mdp" else v[0] for k, v in parse_qs(brut).items()}
         action = {"/inscription": self.inscription, "/connexion": self.connexion, "/oubli": self.oubli, "/confirmer": self.confirmer,
-                  "/nouveau-mot-de-passe": self.nouveau_mdp, "/admin": self.decision, "/sortie": self.sortie}.get(chemin)
+                  "/nouveau-mot-de-passe": self.nouveau_mdp, "/admin": self.decision, "/messages": self.effacer_message, "/sortie": self.sortie}.get(chemin)
         return action(f) if action else self.page("Page introuvable", "", 404)
+
+    def contact(self, brut, origine):
+        """Formulaire de aidorix.com. Le message est garde ici, puis envoye aux administrateurs."""
+        if origine != VITRINE:
+            return self.page("Demande refusée", f'<p>Écrivez-nous depuis <a href="{VITRINE}/contact/">la page Contact</a>.</p>', 403)
+        f = {k: v[0].strip() for k, v in parse_qs(brut).items()}
+        direct = f.get("direct") == "1"
+        ligne = lambda k, n: re.sub(r"[\x00-\x1f\x7f]+", " ", f.get(k, ""))[:n].strip()
+        nom, courriel, sujet, ident = ligne("nom", 80), ligne("courriel", 150), f.get("sujet", ""), ligne("identifiant", 20)
+        texte = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", f.get("message", "").replace("\r\n", "\n"))
+        code, err = 400, ("Écrivez votre nom." if len(nom) < 2 else "Vérifiez votre adresse e-mail." if not COURRIEL.fullmatch(courriel) else "Choisissez un sujet." if sujet not in SUJETS
+                          else "Écrivez votre message (10 caractères ou plus)." if len(texte) < 10 else "Votre message est trop long (4 000 caractères au maximum)." if len(texte) > 4000 else "")
+        piege = bool(f.get("site"))
+        if not err and not piege:
+            t = int(time.time())
+            q("DELETE FROM messages WHERE cree<?", t - GARDE_MESSAGES)
+            if trop("contact " + self.ip(), 3) or un("SELECT count(*) n FROM messages WHERE cree>?", t - JOUR)["n"] >= MESSAGES_PAR_JOUR:
+                code, err = 429, "Trop de messages envoyés. Réessayez plus tard, ou écrivez-nous par e-mail."
+        if not err and not piege:
+            q("INSERT INTO messages(nom,courriel,sujet,identifiant,texte,cree) VALUES(?,?,?,?,?,?)", nom, courriel, sujet, ident, texte, t)
+            for a in q("SELECT courriel FROM comptes WHERE admin=1 AND etat='actif'"):
+                envoyer(a["courriel"], f"Contact Aidorix : {SUJETS[sujet]}", f"De : {nom} <{courriel}>\nSujet : {SUJETS[sujet]}\n" + (f"Identifiant Aidorix : {ident}\n" if ident else "")
+                        + f"\n{texte}\n\n---\nPour répondre, utilisez simplement « Répondre ».\nTous les messages : {SITE}/messages", courriel)
+        if direct:
+            return self.js({"erreur": err} if err else {"ok": True}, code if err else 200, (("Access-Control-Allow-Origin", VITRINE), ("Vary", "Origin")))
+        retour = f'<p><a href="{VITRINE}/contact/">Revenir à la page Contact</a></p>'
+        self.page("Message non envoyé", retour, code, err) if err else self.page("Message envoyé", "<p>Merci. Nous vous répondrons à l'adresse que vous avez indiquée.</p>" + retour)
+
+    def messages(self):
+        blocs = "".join(f"""<article><h2>{e(SUJETS.get(m['sujet'], m['sujet']))}</h2><p><strong>{e(m['nom'])}</strong>, <a href="mailto:{e(m['courriel'])}">{e(m['courriel'])}</a><br><small>{time.strftime('%d/%m/%Y à %H:%M', time.gmtime(m['cree'] + 3600))}{', identifiant ' + e(m['identifiant']) if m['identifiant'] else ''}</small></p>
+<p class="msg">{e(m['texte'])}</p><form method="post" action="/messages"><input type="hidden" name="id" value="{m['id']}"><button class="s">Supprimer</button></form></article>""" for m in q("SELECT * FROM messages ORDER BY cree DESC LIMIT 200"))
+        self.page("Messages reçus", '<p><a href="/admin">Demandes et comptes</a></p>' + (blocs or "<p>Aucun message pour le moment.</p>"), large=True)
+
+    def effacer_message(self, f):
+        moi, _ = self.session()
+        if not (moi and moi["admin"] and moi["etat"] == "actif"):
+            return self.page("Page introuvable", "", 404)
+        if f.get("id", "").isdigit() and len(f["id"]) < 12:
+            q("DELETE FROM messages WHERE id=?", int(f["id"]))
+        self.aller("/messages")
 
     def authentifier(self, courriel, mdp):
         """Rend (compte, erreur). Meme message et meme duree que le compte existe ou non."""
