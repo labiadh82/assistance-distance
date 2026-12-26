@@ -142,7 +142,8 @@ CSS = """body{margin:0;background:#10233f;font:17px/1.6 Inter,system-ui,sans-ser
 main.large{width:min(62rem,100% - 2rem)}h1{font-size:1.7rem;line-height:1.2;color:#10233f;margin:0 0 1rem}label{display:block;margin:1rem 0 .3rem;color:#10233f;font-weight:600}
 input{width:100%;box-sizing:border-box;font:inherit;padding:.65rem .8rem;border:1px solid #8fa2b5;border-radius:8px}button{font:600 1rem Inter,system-ui,sans-serif;background:#2ed5a9;color:#10233f;border:0;border-radius:8px;padding:.75rem 1.2rem;margin-top:1.3rem;cursor:pointer}
 button.s{background:#e4eaf0}a{color:#0a7559}.erreur{background:#fdecea;color:#8c1d13;padding:.7rem 1rem;border-radius:8px}:focus-visible{outline:3px solid #2ed5a9;outline-offset:2px}img{display:block;height:34px;margin:2.2rem auto 0}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.7rem .5rem;border-bottom:1px solid #d8e1ea;vertical-align:top}td form{display:inline}td button{margin:0 .3rem .3rem 0;padding:.45rem .8rem}.t{overflow-x:auto}small{color:#5b6d80}"""
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.7rem .5rem;border-bottom:1px solid #d8e1ea;vertical-align:top}td form{display:inline}td button{margin:0 .3rem .3rem 0;padding:.45rem .8rem}.t{overflow-x:auto}small{color:#5b6d80}p a{padding-block:.6rem}p{overflow-wrap:break-word}
+@media(max-width:700px){main{margin:1.5rem auto;padding:1.4rem}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:1px solid #d8e1ea;padding:.9rem 0}td{border:0;padding:.1rem 0;overflow-wrap:anywhere}td:nth-child(3)::before{content:"Demandé le "}td:nth-child(4){font-weight:600;color:#10233f}td form{display:inline-block}td button{margin:.6rem .5rem 0 0;padding:.75rem 1.3rem}td br+small:empty{display:none}form>button{width:100%}td form>button{width:auto}}"""
 e = html.escape
 
 
@@ -157,8 +158,8 @@ def formulaire(action, champs, bouton):
 MDP = champ("mdp", "Mot de passe (12 caractères ou plus)", "password", 'minlength="12" maxlength="200" autocomplete="new-password"')
 F_INSCRIPTION = "<p>Le compte sert à dépanner un ordinateur ou à organiser une réunion. Pour être dépanné ou rejoindre une réunion, vous n'en avez pas besoin.</p>" + formulaire(
     "/inscription", champ("nom", "Votre nom", plus='maxlength="80" autocomplete="name"') + champ("courriel", "E-mail", "email", 'maxlength="150" autocomplete="email"')
-    + '<label for="societe">Société (facultatif)</label><input id="societe" name="societe" maxlength="80" autocomplete="organization">' + MDP, "Demander un compte") + '<p><a href="/connexion">J’ai déjà un compte</a></p>'
-F_CONNEXION = formulaire("/connexion", champ("courriel", "E-mail", "email", 'autocomplete="username"') + champ("mdp", "Mot de passe", "password", 'autocomplete="current-password"'), "Se connecter") + '<p><a href="/oubli">Mot de passe oublié</a><br><a href="/inscription">Demander un compte</a></p>'
+    + '<label for="societe">Société (facultatif)</label><input id="societe" name="societe" maxlength="80" autocomplete="organization">' + MDP, "Créer un compte") + '<p><a href="/connexion">J’ai déjà un compte</a></p>'
+F_CONNEXION = formulaire("/connexion", champ("courriel", "E-mail", "email", 'autocomplete="username"') + champ("mdp", "Mot de passe", "password", 'autocomplete="current-password"'), "Se connecter") + '<p><a href="/oubli">Mot de passe oublié</a><br><a href="/inscription">Créer un compte</a></p>'
 F_OUBLI = "<p>Nous vous enverrons un lien pour en choisir un nouveau.</p>" + formulaire("/oubli", champ("courriel", "E-mail", "email", 'autocomplete="email"'), "Envoyer le lien")
 
 
@@ -213,7 +214,7 @@ class Page(BaseHTTPRequestHandler):
         if u.path == "/api/login-options":
             return self.js([])
         if u.path == "/inscription":
-            return self.page("Demander un compte", F_INSCRIPTION)
+            return self.page("Créer un compte", F_INSCRIPTION)
         if u.path == "/connexion":
             return self.page("Se connecter", F_CONNEXION)
         if u.path == "/oubli":
@@ -297,7 +298,7 @@ class Page(BaseHTTPRequestHandler):
                else "Choisissez un mot de passe de 12 caractères ou plus." if not 12 <= len(mdp) <= 200 else "Choisissez un mot de passe différent de votre e-mail." if courriel.split("@")[0] in mdp.lower() and len(mdp) < 20
                else "Trop de demandes. Réessayez dans 15 minutes." if trop("inscription " + self.ip(), 5) else "")
         if err:
-            return self.page("Demander un compte", F_INSCRIPTION, 400, err)
+            return self.page("Créer un compte", F_INSCRIPTION, 400, err)
         secret = hacher(mdp)
         c = un("SELECT * FROM comptes WHERE courriel=?", courriel)
         if not c:
