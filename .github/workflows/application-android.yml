@@ -147,7 +147,15 @@ jobs:
           ndk-version: ${{ env.NDK_VERSION }}
           add-to-path: true
 
+      - name: Reprendre la bibliotheque si le code Rust n'a pas change
+        id: lib
+        uses: actions/cache@v4
+        with:
+          path: target/${{ matrix.job.target }}/release/liblibrustdesk.so
+          key: lib-${{ matrix.job.arch }}-${{ env.NDK_VERSION }}-${{ hashFiles('src/**', 'libs/**', 'Cargo.lock', 'Cargo.toml', 'flutter/ndk_*.sh', 'flutter/build_android_deps.sh') }}
+
       - name: Setup vcpkg with Github Actions binary cache
+        if: steps.lib.outputs.cache-hit != 'true'
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
           vcpkgDirectory: /opt/artifacts/vcpkg
@@ -155,6 +163,7 @@ jobs:
           doNotCache: true
 
       - name: Install vcpkg dependencies
+        if: steps.lib.outputs.cache-hit != 'true'
         env:
           VCPKG_BINARY_SOURCES: clear
         run: |
@@ -197,6 +206,7 @@ jobs:
           components: "rustfmt"
 
       - name: Build rustdesk lib
+        if: steps.lib.outputs.cache-hit != 'true'
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}

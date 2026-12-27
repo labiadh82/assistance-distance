@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:provider/provider.dart';
 
 import '../../common.dart';
@@ -210,7 +209,7 @@ class _AssistancePageState extends State<AssistancePage> {
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: _text(
-                formatID(model.serverId.text.isEmpty ? '-' : model.serverId.id),
+                model.serverId.text.isEmpty ? '-' : model.serverId.text,
                 wide ? 68 : 46,
                 weight: FontWeight.w700,
                 color: _green),
