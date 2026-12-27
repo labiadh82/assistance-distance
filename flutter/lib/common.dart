@@ -4115,7 +4115,8 @@ void earlyAssert() {
 }
 
 void checkUpdate() {
-  if (!isWeb) {
+  // The update feed describes the Windows app only.
+  if (!isWeb && !isMobile) {
     platformFFI.registerEventHandler(
         kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,
         (Map<String, dynamic> evt) async {

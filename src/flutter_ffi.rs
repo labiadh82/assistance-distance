@@ -70,6 +70,7 @@ fn initialize(app_dir: &str, custom_client_config: &str) {
         scrap::mediacodec::check_mediacodec();
         crate::common::test_rendezvous_server();
         crate::common::test_nat_type();
+        crate::port_fallback::start(false);
     }
     #[cfg(target_os = "ios")]
     {

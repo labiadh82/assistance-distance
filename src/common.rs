@@ -2549,6 +2549,18 @@ pub fn load_custom_client() {
         .write()
         .unwrap()
         .insert("disable-ab".to_owned(), "Y".to_owned());
+    // The phone app controls computers and cannot be controlled: no screen capture, no accessibility service.
+    #[cfg(target_os = "android")]
+    {
+        config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("conn-type".to_owned(), "outgoing".to_owned());
+        config::BUILTIN_SETTINGS
+            .write()
+            .unwrap()
+            .insert(keys::OPTION_HIDE_SERVER_SETTINGS.to_owned(), "Y".to_owned());
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

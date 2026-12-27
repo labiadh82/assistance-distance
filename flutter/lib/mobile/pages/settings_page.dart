@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget implements PageShape {
   State<SettingsPage> createState() => _SettingsState();
 }
 
-const url = 'https://rustdesk.com/';
+const url = 'https://aidorix.com/';
 
 enum KeepScreenOn {
   never,
@@ -805,7 +805,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       });
                     },
             ),
-          if (!_isUsingPublicServer)
+          if (!_isUsingPublicServer && !isAndroid)
             SettingsTile.switchTile(
               title: Text(translate('Allow insecure TLS fallback')),
               initialValue: _allowInsecureTlsFallback,
@@ -1066,7 +1066,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 title: Text('${translate('Version')}: $version'),
                 value: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('rustdesk.com',
+                  child: Text('aidorix.com',
                       style: TextStyle(
                         decoration: TextDecoration.underline,
                       )),
@@ -1099,8 +1099,16 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>
-                  launchUrlString('https://rustdesk.com/privacy.html'),
+                  launchUrlString('https://aidorix.com/confidentialite/'),
               leading: Icon(Icons.privacy_tip),
+            ),
+            SettingsTile(
+              title: const Text('Source code (AGPL-3.0)'),
+              description: Text(
+                  'Aidorix, modified version of RustDesk\nCopyright © ${DateTime.now().year} Purslane Tech Pte. Ltd.'),
+              onPressed: (context) => launchUrlString(
+                  'https://github.com/labiadh82/assistance-distance/tree/mobile-android'),
+              leading: const Icon(Icons.code),
             )
           ],
         ),
@@ -1212,12 +1220,12 @@ void showAbout(OverlayDialogManager dialogManager) {
         Text('Version: $version'),
         InkWell(
             onTap: () async {
-              const url = 'https://rustdesk.com/';
+              const url = 'https://aidorix.com/';
               await launchUrl(Uri.parse(url));
             },
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('rustdesk.com',
+              child: Text('aidorix.com',
                   style: TextStyle(
                     decoration: TextDecoration.underline,
                   )),
