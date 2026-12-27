@@ -81,6 +81,9 @@ protobuf {
     }
 }
 
+// AIDORIX_VARIANT=assistance builds the app of the person being helped instead of the technician's.
+def assistance = System.getenv("AIDORIX_VARIANT") == "assistance"
+
 android {
     namespace "com.carriez.flutter_hbb"
     compileSdkVersion 36
@@ -89,6 +92,11 @@ android {
 
         main.proto.srcDirs += '../../../libs/base/protos'
         main.proto.includes += "message.proto"
+
+        if (assistance) {
+            main.manifest.srcFile 'src/assistance/AndroidManifest.xml'
+            release.res.srcDirs += 'src/assistance/res'
+        }
     }
 
     compileOptions {
@@ -99,7 +107,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId "com.aidorix.app"
+        applicationId assistance ? "com.aidorix.assistance" : "com.aidorix.app"
         minSdkVersion 22
         targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()

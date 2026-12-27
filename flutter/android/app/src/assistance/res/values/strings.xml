@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aidorix Assistance</string>
+    <string name="accessibility_service_description">Lets the technician you accepted use this device with you. Nobody connects without your agreement, and you can end the connection at any time.</string>
+    <string name="foreground_service_special_use_subtype">Keeps this device reachable while its user waits for a technician. Every connection is accepted by the user on the screen.</string>
+</resources>

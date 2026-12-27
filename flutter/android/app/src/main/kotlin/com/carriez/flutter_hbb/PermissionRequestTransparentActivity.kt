@@ -27,7 +27,14 @@ class PermissionRequestTransparentActivity: Activity() {
                 } else {
                     mediaProjectionManager.createScreenCaptureIntent()
                 }
-                startActivityForResult(intent, REQ_REQUEST_MEDIA_PROJECTION)
+                try {
+                    startActivityForResult(intent, REQ_REQUEST_MEDIA_PROJECTION)
+                } catch (e: Exception) {
+                    // Some TV boxes ship without the system screen that asks for this.
+                    Log.e(logTag, "No screen capture request on this device", e)
+                    setResult(RES_FAILED)
+                    finish()
+                }
             }
             else -> finish()
         }

@@ -105,6 +105,17 @@ fun startAction(context: Context, action: String) {
         })
     } catch (e: Exception) {
         e.printStackTrace()
+        // Some TV boxes hide the accessibility page: open the settings themselves.
+        if (ACTION_ACCESSIBILITY_SETTINGS == action) {
+            try {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 }
 

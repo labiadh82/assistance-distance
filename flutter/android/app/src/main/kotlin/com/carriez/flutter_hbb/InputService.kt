@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.ViewGroup.LayoutParams
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.KeyEvent as KeyEventAndroid
+import android.view.View
 import android.view.ViewConfiguration
 import android.graphics.Rect
 import android.media.AudioManager
@@ -477,6 +478,8 @@ class InputService : AccessibilityService() {
                 return
             } else if (tryHandlePowerKeyEvent(event)) {
                 return
+            } else if (tryHandleRemoteControlKey(event)) {
+                return
             }
         }
 
@@ -517,6 +520,72 @@ class InputService : AccessibilityService() {
                 }
             }
         }
+    }
+
+    /**
+     * Arrows, Enter, Escape and Home act as the buttons of a TV remote control, since most TV apps ignore touches.
+     * Not while a text field has the focus: there they edit the text.
+     */
+    private fun tryHandleRemoteControlKey(event: KeyEventAndroid): Boolean {
+        val direction = when (event.keyCode) {
+            KeyEventAndroid.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEventAndroid.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            KeyEventAndroid.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+            KeyEventAndroid.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            KeyEventAndroid.KEYCODE_ENTER, KeyEventAndroid.KEYCODE_NUMPAD_ENTER, KeyEventAndroid.KEYCODE_DPAD_CENTER -> 0
+            KeyEventAndroid.KEYCODE_ESCAPE, KeyEventAndroid.KEYCODE_BACK -> -1
+            KeyEventAndroid.KEYCODE_MOVE_HOME, KeyEventAndroid.KEYCODE_HOME -> -2
+            else -> return false
+        }
+        val focused = try {
+            findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        } catch (e: Exception) {
+            null
+        }
+        if (focused?.isEditable == true) return false
+        if (event.action != KeyEventAndroid.ACTION_DOWN) return true
+        when {
+            direction == -1 -> performGlobalAction(GLOBAL_ACTION_BACK)
+            direction == -2 -> performGlobalAction(GLOBAL_ACTION_HOME)
+            Build.VERSION.SDK_INT >= 33 -> performGlobalAction(
+                when (direction) {
+                    View.FOCUS_UP -> GLOBAL_ACTION_DPAD_UP
+                    View.FOCUS_DOWN -> GLOBAL_ACTION_DPAD_DOWN
+                    View.FOCUS_LEFT -> GLOBAL_ACTION_DPAD_LEFT
+                    View.FOCUS_RIGHT -> GLOBAL_ACTION_DPAD_RIGHT
+                    else -> GLOBAL_ACTION_DPAD_CENTER
+                }
+            )
+            else -> Handler(Looper.getMainLooper()).post { moveFocus(focused, direction) }
+        }
+        return true
+    }
+
+    /** Before Android 13 a service cannot press the arrows, so it moves the focus itself. */
+    private fun moveFocus(focused: AccessibilityNodeInfo?, direction: Int) {
+        try {
+            val current = focused ?: firstFocusable(rootInActiveWindow, 0) ?: return
+            if (direction == 0) {
+                var node: AccessibilityNodeInfo? = current
+                while (node != null && !node.isClickable) node = node.parent
+                (node ?: current).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            } else if (focused == null) {
+                current.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            } else {
+                current.focusSearch(direction)?.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            }
+        } catch (e: Exception) {
+            Log.w(logTag, "moveFocus", e)
+        }
+    }
+
+    private fun firstFocusable(node: AccessibilityNodeInfo?, depth: Int): AccessibilityNodeInfo? {
+        if (node == null || depth > 40) return null
+        if (node.isFocusable && node.isVisibleToUser) return node
+        for (i in 0 until node.childCount) {
+            firstFocusable(node.getChild(i), depth + 1)?.let { return it }
+        }
+        return null
     }
 
     private fun tryHandleVolumeKeyEvent(event: KeyEventAndroid): Boolean {

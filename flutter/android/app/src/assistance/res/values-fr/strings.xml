@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aidorix Assistance</string>
+    <string name="accessibility_service_description">Permet au technicien que vous avez accepté d’utiliser cet appareil avec vous. Personne ne se connecte sans votre accord et vous pouvez couper la connexion à tout moment.</string>
+</resources>

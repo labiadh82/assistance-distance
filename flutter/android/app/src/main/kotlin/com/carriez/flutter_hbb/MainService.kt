@@ -936,6 +936,17 @@ class MainService : Service() {
             // .addAction(R.drawable.close_red, "close", genLoginRequestPendingIntent(false))
             .build()
         notificationManager.notify(getClientNotifyID(clientID), notification)
+        // TVs show no notification: bring the question itself to the screen.
+        if (packageName == "com.aidorix.assistance") {
+            try {
+                startActivity(Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                })
+            } catch (e: Exception) {
+                Log.w(logTag, "Could not show the request", e)
+            }
+        }
     }
 
     private fun onClientAuthorizedNotification(

@@ -2549,13 +2549,26 @@ pub fn load_custom_client() {
         .write()
         .unwrap()
         .insert("disable-ab".to_owned(), "Y".to_owned());
-    // The phone app controls computers and cannot be controlled: no screen capture, no accessibility service.
+    // Two Android apps share this library. Aidorix controls computers and cannot be controlled; Aidorix Assistance
+    // is the one being helped, and only a person accepting on the device lets anyone in.
     #[cfg(target_os = "android")]
     {
-        config::HARD_SETTINGS
-            .write()
+        if config::APP_DIR
+            .read()
             .unwrap()
-            .insert("conn-type".to_owned(), "outgoing".to_owned());
+            .contains("/com.aidorix.assistance/")
+        {
+            enable_quick_support();
+            config::OVERWRITE_SETTINGS
+                .write()
+                .unwrap()
+                .insert(keys::OPTION_APPROVE_MODE.to_owned(), "click".to_owned());
+        } else {
+            config::HARD_SETTINGS
+                .write()
+                .unwrap()
+                .insert("conn-type".to_owned(), "outgoing".to_owned());
+        }
         config::BUILTIN_SETTINGS
             .write()
             .unwrap()

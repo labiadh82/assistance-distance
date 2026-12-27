@@ -245,6 +245,8 @@ jobs:
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
               mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../Aidorix-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              AIDORIX_VARIANT=assistance flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
+              mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../Aidorix-Assistance-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             armv7-linux-androideabi)
               mkdir -p ./flutter/android/app/src/main/jniLibs/armeabi-v7a
@@ -254,6 +256,8 @@ jobs:
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm --split-per-abi
               mv build/app/outputs/flutter-apk/app-armeabi-v7a-${{ matrix.job.reltype }}.apk ../Aidorix-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              AIDORIX_VARIANT=assistance flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm --split-per-abi
+              mv build/app/outputs/flutter-apk/app-armeabi-v7a-${{ matrix.job.reltype }}.apk ../Aidorix-Assistance-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             x86_64-linux-android)
               mkdir -p ./flutter/android/app/src/main/jniLibs/x86_64
@@ -263,6 +267,8 @@ jobs:
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x64 --split-per-abi
               mv build/app/outputs/flutter-apk/app-x86_64-${{ matrix.job.reltype }}.apk ../Aidorix-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              AIDORIX_VARIANT=assistance flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x64 --split-per-abi
+              mv build/app/outputs/flutter-apk/app-x86_64-${{ matrix.job.reltype }}.apk ../Aidorix-Assistance-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             i686-linux-android)
               mkdir -p ./flutter/android/app/src/main/jniLibs/x86
@@ -272,17 +278,27 @@ jobs:
               pushd flutter
               flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x86 --split-per-abi
               mv build/app/outputs/flutter-apk/app-x86-${{ matrix.job.reltype }}.apk ../Aidorix-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
+              AIDORIX_VARIANT=assistance flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x86 --split-per-abi
+              mv build/app/outputs/flutter-apk/app-x86-${{ matrix.job.reltype }}.apk ../Aidorix-Assistance-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
           esac
           popd
           mkdir -p signed-apk; pushd signed-apk
           mv ../Aidorix-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk .
+          mkdir -p ../assistance-apk; mv ../Aidorix-Assistance-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk ../assistance-apk/
 
       - name: Deposer l'APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: apk-${{ matrix.job.arch }}
           path: signed-apk/*.apk
+          retention-days: 14
+
+      - name: Deposer l'APK Assistance
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: assistance-${{ matrix.job.arch }}
+          path: assistance-apk/*.apk
           retention-days: 14
 
   essai:
@@ -317,5 +333,54 @@ jobs:
           pip install --break-system-packages -q pillow
           for f in images/*.png; do
             python3 -c "import sys; from PIL import Image as I; i = I.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1300)); i.save('j.jpg', quality=75)" "$f"
+            base64 -w3000 j.jpg | sed "s/^/IMAGE $(basename "$f" .png) /"
+          done
+
+  essai-box:
+    needs: [android]
+    if: ${{ !cancelled() }}
+    name: Box virtuelle ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: recente, image: "system-images;android-36;android-tv;x86_64", modele: tv_1080p }
+          - { nom: ancienne, image: "system-images;android-28;google_apis;x86_64", modele: tv_1080p }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: assistance-x86_64
+          path: apk
+      - name: Demarrer la box virtuelle
+        run: |
+          sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"; export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "${{ matrix.image }}" emulator platform-tools >/dev/null
+          echo no | avdmanager create avd -n box -k "${{ matrix.image }}" -d ${{ matrix.modele }}
+          nohup "$ANDROID_HOME/emulator/emulator" -avd box -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > emulateur.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { tail -30 emulateur.log; exit 1; }
+          adb root >/dev/null; adb wait-for-device; adb shell "setprop persist.sys.locale fr-FR; stop; start"; sleep 60
+      - name: Installer un poste de technicien
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          U=$(gh api repos/rustdesk/rustdesk/releases/latest -q '.assets[].browser_download_url' | grep -E 'x86_64\.deb$' | grep -v sciter | head -1); echo "$U"
+          curl -sSL -o poste.deb "$U"
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb xdotool imagemagick openbox ./poste.deb >/dev/null
+          sudo systemctl stop rustdesk || true
+      - name: Utiliser l'application comme sur une box
+        run: bash .github/essai-box.sh apk/*.apk
+      - name: Images
+        if: ${{ always() }}
+        run: |
+          pip install --break-system-packages -q pillow
+          for f in images/*.png; do
+            python3 -c "import sys; from PIL import Image as I; i = I.open(sys.argv[1]).convert('RGB'); i.thumbnail((900, 900)); i.save('j.jpg', quality=70)" "$f"
             base64 -w3000 j.jpg | sed "s/^/IMAGE $(basename "$f" .png) /"
           done

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aidorix Assistance</string>
+    <string name="accessibility_service_description">يسمح للفني الذي وافقت عليه باستعمال هذا الجهاز معك. لا أحد يتصل دون موافقتك ويمكنك قطع الاتصال في أي وقت.</string>
+</resources>
