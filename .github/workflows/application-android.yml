@@ -71,7 +71,9 @@ jobs:
           swap-storage: false
 
       - name: Install dependencies
+        timeout-minutes: 12
         run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99essais
           sudo apt-get update
           sudo apt-get install -y \
                clang \
@@ -373,9 +375,10 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "${{ matrix.image }}" emulator platform-tools >/dev/null
           echo no | avdmanager create avd -n box -k "${{ matrix.image }}" -d ${{ matrix.modele }}
+          adb start-server; sleep 2; ls ~/.android
           nohup "$ANDROID_HOME/emulator/emulator" -avd box -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > emulateur.log 2>&1 &
           timeout 600 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { tail -30 emulateur.log; exit 1; }
-          adb root >/dev/null; adb wait-for-device; adb shell "setprop persist.sys.locale fr-FR; stop; start"; sleep 60
+          adb root >/dev/null; adb wait-for-device; adb shell "settings put system system_locales fr-FR; setprop persist.sys.locale fr-FR; stop; start"; sleep 60
       - name: Installer un poste de technicien
         env:
           GH_TOKEN: ${{ github.token }}
