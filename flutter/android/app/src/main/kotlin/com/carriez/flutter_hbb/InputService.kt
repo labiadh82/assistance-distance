@@ -564,28 +564,64 @@ class InputService : AccessibilityService() {
     /** Before Android 13 a service cannot press the arrows, so it moves the focus itself. */
     private fun moveFocus(focused: AccessibilityNodeInfo?, direction: Int) {
         try {
-            val current = focused ?: firstFocusable(rootInActiveWindow, 0) ?: return
             if (direction == 0) {
-                var node: AccessibilityNodeInfo? = current
+                var node = focused
                 while (node != null && !node.isClickable) node = node.parent
-                (node ?: current).performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            } else if (focused == null) {
-                current.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-            } else {
-                current.focusSearch(direction)?.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                (node ?: focused)?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                return
             }
+            val targets = mutableListOf<AccessibilityNodeInfo>()
+            collectFocusTargets(rootInActiveWindow, 0, targets)
+            val next = nextFocusTarget(focused, direction, targets)
+            if (next != null) {
+                next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                return
+            }
+            var node = focused
+            while (node != null && !node.isScrollable) node = node.parent
+            node?.performAction(
+                if (direction == View.FOCUS_DOWN || direction == View.FOCUS_RIGHT)
+                    AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            )
         } catch (e: Exception) {
             Log.w(logTag, "moveFocus", e)
         }
     }
 
-    private fun firstFocusable(node: AccessibilityNodeInfo?, depth: Int): AccessibilityNodeInfo? {
-        if (node == null || depth > 40) return null
-        if (node.isFocusable && node.isVisibleToUser) return node
-        for (i in 0 until node.childCount) {
-            firstFocusable(node.getChild(i), depth + 1)?.let { return it }
+    /** What an arrow can reach: focusable views, without the lists and panels around them. */
+    private fun collectFocusTargets(
+        node: AccessibilityNodeInfo?,
+        depth: Int,
+        targets: MutableList<AccessibilityNodeInfo>
+    ) {
+        if (node == null || depth > 40 || !node.isVisibleToUser) return
+        val before = targets.size
+        for (i in 0 until node.childCount) collectFocusTargets(node.getChild(i), depth + 1, targets)
+        if (node.isFocusable && node.isEnabled && (node.isClickable || targets.size == before)) targets.add(node)
+    }
+
+    private fun nextFocusTarget(
+        focused: AccessibilityNodeInfo?,
+        direction: Int,
+        targets: List<AccessibilityNodeInfo>
+    ): AccessibilityNodeInfo? {
+        fun bounds(node: AccessibilityNodeInfo) = Rect().also { node.getBoundsInScreen(it) }
+        val from = focused?.let { bounds(it) }
+        val others = targets.filter { it != focused }
+        if (from == null || others.any { from.contains(bounds(it)) && !targets.contains(focused) }) {
+            return others.minByOrNull { bounds(it).let { b -> b.top * 10L + b.left } }
         }
-        return null
+        val vertical = direction == View.FOCUS_UP || direction == View.FOCUS_DOWN
+        val sign = if (direction == View.FOCUS_DOWN || direction == View.FOCUS_RIGHT) 1 else -1
+        return others.mapNotNull {
+            val b = bounds(it)
+            val ahead = sign * (if (vertical) b.centerY() - from.centerY() else b.centerX() - from.centerX())
+            // How far apart they are across the direction, zero when they face each other.
+            val aside = if (vertical) max(0, max(b.left - from.right, from.left - b.right))
+            else max(0, max(b.top - from.bottom, from.top - b.bottom))
+            if (ahead <= 4 || b.contains(from) || from.contains(b)) null else Pair(it, ahead + 4L * aside)
+        }.minByOrNull { it.second }?.first
     }
 
     private fun tryHandleVolumeKeyEvent(event: KeyEventAndroid): Boolean {
