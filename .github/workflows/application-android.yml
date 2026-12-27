@@ -358,8 +358,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: recente, image: "system-images;android-36;android-tv;x86_64", modele: tv_1080p }
-          - { nom: ancienne, image: "system-images;android-28;google_apis;x86_64", modele: tv_1080p }
+          - { nom: tv, image: "system-images;android-36;android-tv;x86_64", modele: tv_1080p }
+          - { nom: android14, image: "system-images;android-34;google_apis;x86_64", modele: tv_1080p }
+          - { nom: android11, image: "system-images;android-30;google_apis;x86_64", modele: tv_1080p }
+          - { nom: android9, image: "system-images;android-28;google_apis;x86_64", modele: tv_1080p }
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -376,8 +378,9 @@ jobs:
           sdkmanager --install "${{ matrix.image }}" emulator platform-tools >/dev/null
           echo no | avdmanager create avd -n box -k "${{ matrix.image }}" -d ${{ matrix.modele }}
           adb start-server; sleep 2; ls ~/.android
-          nohup "$ANDROID_HOME/emulator/emulator" -avd box -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > emulateur.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { tail -30 emulateur.log; exit 1; }
+          nohup "$ANDROID_HOME/emulator/emulator" -avd box -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > emulateur.log 2>&1 &
+          set +e; for i in $(seq 40); do sleep 12; e=$(adb devices | sed -n 2p); b=$(timeout 8 adb shell getprop sys.boot_completed 2>&1 || true); echo "$i $e / $b"; [ "$b" = 1 ] && break; [ $((i % 8)) = 0 ] && { adb kill-server; adb start-server; }; done
+          [ "$b" = 1 ] || { grep -vE 'INFO' emulateur.log | tail -70; exit 1; }
           adb root >/dev/null; adb wait-for-device; adb shell "settings put system system_locales fr-FR; setprop persist.sys.locale fr-FR; stop; start"; sleep 60
       - name: Installer un poste de technicien
         env:

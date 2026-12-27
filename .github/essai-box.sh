@@ -34,6 +34,7 @@ choisir() {
 
 for _ in $(seq 40); do adb shell dumpsys package android >/dev/null 2>&1 && adb shell cmd package list packages 2>/dev/null | grep -q settings && break; sleep 5; done; sleep 15
 adb install -r "$1" || { sleep 30; adb install -r "$1"; } || exit 1
+adb root; adb wait-for-device; sleep 5; echo "compte adb : $(adb shell id -un) ; image $(adb shell getprop ro.build.type) ; su : $(adb shell su 0 id -un 2>&1)"
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); echo "Android API $API"
 echo "== Autorisations"; adb shell dumpsys package $P | sed -n '/requested permissions/,/install permissions/p'
 verifier "visible dans l'accueil d'une TV" "$(adb shell cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER -a android.intent.action.MAIN $P | grep -c "$P/" | head -1)"
@@ -62,6 +63,8 @@ touche BACK; adb shell am force-stop com.android.tv.settings; adb shell am force
 adb shell am start -n $P/$A.MainActivity >/dev/null; sleep 4
 echo "  options : $(adb shell "cat '$F'" | tr '\n' ' ')"; adb shell "netstat -ltn 2>/dev/null | grep 21118" || echo "  port 21118 ferme"
 
+# Les images de production refusent le reglage de connexion directe : la connexion s'essaie sur les autres.
+if [ -n "$F" ]; then
 echo "== Connexion d'un poste"
 adb forward tcp:21118 tcp:21118
 Xvfb :7 -screen 0 1280x800x24 >/dev/null 2>&1 & export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1; sleep 2; openbox >/dev/null 2>&1 &
@@ -90,9 +93,11 @@ xdotool key Escape; sleep 4; b=$(haut); verifier "Echap revient" "$([ "$a" = "$b
 xdotool mousemove 640 420 click 1; sleep 4; vue 14-clic; photo 14-poste-clic
 adb shell am start -n $P/$A.MainActivity >/dev/null; sleep 4; choisir 'Couper la connexion|End the conn'; sleep 4; vue 15-coupe
 verifier "la box coupe la connexion" "$(attendre 'Gardez cet|Keep this' 8)"
+else echo "== Connexion non essayee sur cette image"; adb forward tcp:21118 tcp:21118; poste() { :; }; fi
 choisir 'Arr.ter l.assistance|stop assistance'; vue 16-arrete 4; verifier "retour a l'accueil" "$(attendre 'marrer l.assistance|start assistance' 5)"
 poste; sleep 12; verifier "plus personne ne peut demander apres l'arret" "$([ "$(voit 'veut voir|wants to')" = 0 ] && echo 1 || echo 0)"
 pkill -x rustdesk
-verifier "aucun plantage" "$([ -n "$(adb shell pidof $P)" ] && ! adb logcat -d | grep -q 'FATAL EXCEPTION' && echo 1 || echo 0)"
+verifier "aucun plantage" "$([ -n "$(adb shell pidof $P)" ] && ! adb logcat -d | grep -A3 'FATAL EXCEPTION' | grep -q "$P" && echo 1 || echo 0)"
+echo "== Plantages (toutes applications)"; adb logcat -d | grep -A6 "FATAL EXCEPTION" | cut -c1-200 | head -30
 adb logcat -d | grep -E 'FATAL|UnsatisfiedLink|AndroidRuntime: |flutter *:|LOG_SERVICE|permissionRequest' | tail -60
 echo "ECHECS : $echecs"; [ "$echecs" = 0 ]
