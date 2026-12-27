@@ -23,7 +23,7 @@ Y
 }
 # Va jusqu'au bouton avec les fleches et appuie sur OK. A defaut, le touche au doigt et le dit.
 choisir() {
-  for t in "" DPAD_RIGHT DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_DOWN DPAD_LEFT; do
+  for t in "" DPAD_RIGHT DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_DOWN DPAD_RIGHT; do
     [ -n "$t" ] && touche "$t"
     ecran; c=$(cible "$1")
     if [ "$c" = FOCUS ]; then touche DPAD_CENTER; echo "  '$1' : telecommande"; return 0; fi
@@ -45,10 +45,10 @@ F=$(adb shell "find /data/data/$P -name '*2.toml'" | tr -d '\r' | head -1); echo
 adb exec-out cat "$F" > c.toml; grep -q '^\[options\]' c.toml || printf '\n[options]\n' >> c.toml
 sed -i "s/^\[options\]/[options]\ndirect-server = 'Y'/" c.toml; adb push c.toml /data/local/tmp/c.toml >/dev/null; adb shell "cat /data/local/tmp/c.toml > '$F'"
 adb shell am start -W -n $P/$A.MainActivity >/dev/null; sleep 12
-touche DPAD_CENTER; vue 02-apres-demarrer 5
+attendre 'marrer l.assistance' 10 >/dev/null; choisir 'marrer l.assistance'; vue 02-apres-demarrer 5
 if [ "$(voit 'permission_allow|notifications')" = 1 ]; then choisir '^ *(autoriser|allow) *$'; vue 03-apres-notifications 4; fi
 vue 04-demande-ecran 1
-if [ "$(voit 'MediaProjection|enregistr|diffus|record|casting|cran')" = 1 ]; then choisir 'commencer|start now|^ *start *$|d.marrer|partager|share'; fi
+if [ "$(attendre 'capturer|com.android.systemui' 8)" = 1 ]; then choisir '^ *(commencer|start now|start|d.marrer|partager.*|share.*) *$'; fi
 sleep 8; vue 05-identifiant
 verifier "identifiant affiche" "$(attendre 'Donnez cet identifiant' 15)"
 sleep 15; vue 06-pret; verifier "enregistre sur le serveur" "$(attendre 'Gardez cet' 15)"

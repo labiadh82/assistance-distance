@@ -150,9 +150,11 @@ class _AssistancePageState extends State<AssistancePage> {
                   padding: EdgeInsets.symmetric(
                       horizontal: box.maxWidth * 0.06, vertical: 24),
                   child: Center(
-                    child: ConstrainedBox(
+                    child: Container(
+                      width: double.infinity,
                       constraints: BoxConstraints(
-                          maxWidth: 820, minHeight: box.maxHeight - 48),
+                          maxWidth: 820,
+                          minHeight: (box.maxHeight - 48).clamp(0, 5000).toDouble()),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +174,8 @@ class _AssistancePageState extends State<AssistancePage> {
   List<Widget> _content(ServerModel model, bool wide) {
     final clients = model.clients.where((c) => !c.disconnected).toList();
     final request = clients.where((c) => !c.authorized).firstOrNull;
-    if (request != null) return _request(model, request);
+    // Accepted before the screen can be shown, a technician would see nothing.
+    if (request != null && model.mediaOk) return _request(model, request);
     if (clients.isNotEmpty) return _connected(model, clients);
     return [
       _text('Aidorix Assistance', wide ? 30 : 25, weight: FontWeight.w700),
