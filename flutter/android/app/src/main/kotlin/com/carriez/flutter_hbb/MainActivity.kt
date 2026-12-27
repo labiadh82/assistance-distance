@@ -111,6 +111,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && packageName == "com.aidorix.assistance") {
+            findViewById<FlutterView>(FlutterActivity.FLUTTER_VIEW_ID)?.let {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) it.defaultFocusHighlightEnabled = false
+                // Without this, Android swallows the first press on a remote control just to give the focus.
+                it.requestFocus()
+            }
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN &&
             KeyEvent.isModifierKey(event.keyCode) && currentFocus == null) {
