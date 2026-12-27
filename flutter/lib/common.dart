@@ -249,6 +249,7 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
+  static const Color navy = Color(0xFF0B1626);
   static const Color accent = Color(0xFF0A8468);
   static const Color accent50 = Color(0x770A8468);
   static const Color accent80 = Color(0xAA0A8468);
@@ -378,6 +379,7 @@ class MyTheme {
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
+      backgroundColor: isMobile ? navy : null,
     ),
     dialogTheme: DialogTheme(
       elevation: 15,
@@ -452,7 +454,9 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: isMobile ? accent : Colors.blue,
+        secondary: accent,
+        background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -476,6 +480,7 @@ class MyTheme {
     dialogBackgroundColor: Color(0xFF18191E),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
+      backgroundColor: isMobile ? navy : null,
     ),
     dialogTheme: DialogTheme(
       elevation: 15,
@@ -560,7 +565,7 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: isMobile ? idColor : Colors.blue,
       secondary: accent,
       background: Color(0xFF24252B),
     ),

@@ -301,19 +301,21 @@ jobs:
       - name: Demarrer le telephone virtuel
         run: |
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"; export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           I="system-images;android-34;google_apis;x86_64"
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "$I" emulator platform-tools >/dev/null
           echo no | avdmanager create avd -n essai -k "$I" -d pixel_5
           nohup "$ANDROID_HOME/emulator/emulator" -avd essai -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 > emulateur.log 2>&1 &
           timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { tail -30 emulateur.log; exit 1; }
-          adb shell "setprop persist.sys.locale fr-FR; setprop ctl.restart zygote" || true
           adb root >/dev/null; adb wait-for-device; adb shell "setprop persist.sys.locale fr-FR; stop; start"; sleep 45
       - name: Ouvrir l'application
         run: bash .github/essai-android.sh apk/*.apk
-      - if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: images
-          path: images
+      - name: Images
+        if: ${{ always() }}
+        run: |
+          pip install --break-system-packages -q pillow
+          for f in images/*.png; do
+            python3 -c "import sys; from PIL import Image as I; i = I.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1300)); i.save('j.jpg', quality=75)" "$f"
+            base64 -w3000 j.jpg | sed "s/^/IMAGE $(basename "$f" .png) /"
+          done
