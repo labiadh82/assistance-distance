@@ -348,6 +348,33 @@ jobs:
             base64 -w3000 j.jpg | sed "s/^/IMAGE $(basename "$f" .png) /"
           done
 
+  universel:
+    needs: [android]
+    name: APK pour tous les appareils
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: .
+      - run: |
+          mkdir u
+          bash .github/apk-universel.sh assistance-aarch64/*.apk assistance-armv7/*.apk u/Aidorix-Assistance.apk
+          bash .github/apk-universel.sh apk-aarch64/*.apk apk-armv7/*.apk u/Aidorix.apk
+          sha256sum u/*
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: assistance-universel
+          path: u/Aidorix-Assistance.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: technicien-universel
+          path: u/Aidorix.apk
+          retention-days: 14
+
   essai-box:
     needs: [android]
     if: ${{ !cancelled() }}
