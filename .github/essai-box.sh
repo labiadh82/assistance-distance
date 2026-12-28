@@ -54,7 +54,7 @@ if [ "$(attendre 'capturer|com.android.systemui|share your screen|partager' 8)" 
 sleep 8; vue 05-identifiant
 verifier "identifiant affiche" "$(attendre 'Donnez cet identifiant|Give this ID' 15)"
 echo "  reseau : $(adb shell "ping -c1 -W3 189.105.40.237 | tail -2 | head -1; toybox nc -w 4 189.105.40.237 21116 </dev/null && echo port 21116 ouvert; date" 2>&1 | tr "\n" " ")"; sleep 15; vue 06-pret; verifier "enregistre sur le serveur" "$(attendre 'Gardez cet|Keep this' 15)"
-choisir 'Autoriser le contr|Allow control'; vue 07-accessibilite 6
+choisir 'Autoriser le contr|Allow control'; vue 06b-explication 2; verifier "explication avant l'autorisation" "$(attendre 'AccessibilityService' 5)"; choisir 'accepte, ouvrir|agree, open'; vue 07-accessibilite 6
 verifier "reglages d'accessibilite ouverts" "$(adb shell dumpsys activity activities | grep -iE 'ResumedActivity' | grep -ciE 'setting' | sed 's/[1-9].*/1/')"
 trouve=0; for _ in $(seq 8); do [ "$(voit 'Aidorix Assistance.*(clickable|resource)|text="Aidorix Assistance"')" = 1 ] && grep -q settings e.xml && { trouve=1; break; }; adb shell input keyevent DPAD_DOWN DPAD_DOWN DPAD_DOWN; done
 vue 07b-liste; verifier "Aidorix Assistance dans la liste d'accessibilite" $trouve

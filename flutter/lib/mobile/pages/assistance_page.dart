@@ -26,6 +26,20 @@ const _alert = Color(0xFFFFB4A8);
 
 const _texts = {
   'fr': {
+    'consentTitle':
+        'Autoriser le contrôle de cet appareil',
+    'consentWhat':
+        'Aidorix Assistance utilise le service d’accessibilité d’Android (AccessibilityService). Il sert à une seule chose : permettre au technicien que vous avez accepté de toucher l’écran, d’appuyer sur les touches et de déplacer la sélection à votre place.',
+    'consentData':
+        'Pour cela, le service peut lire ce qui est affiché à l’écran et faire des gestes, seulement pendant une connexion que vous avez acceptée. Le technicien voit votre écran et peut enregistrer la session. Aidorix ne garde pas ces informations et ne les vend pas.',
+    'consentChoice':
+        'Vous pouvez refuser : le technicien verra l’écran sans pouvoir l’utiliser. Vous pouvez aussi désactiver ce service à tout moment dans les réglages.',
+    'consentYes':
+        'J’accepte, ouvrir les réglages',
+    'consentNo':
+        'Non merci',
+    'privacy':
+        'Confidentialité : aidorix.com/confidentialite',
     'intro': 'Un technicien peut voir et utiliser cet appareil pour vous aider.',
     'warning':
         'Une banque, une administration ou un inconnu qui vous appelle ne doit jamais vous demander cet identifiant.',
@@ -53,6 +67,20 @@ const _texts = {
     'source': 'Version modifiée de RustDesk, licence AGPL-3.0. Code source : github.com/labiadh82/assistance-distance',
   },
   'en': {
+    'consentTitle':
+        'Allow control of this device',
+    'consentWhat':
+        'Aidorix Assistance uses the Android accessibility service (AccessibilityService API). It has one purpose: letting the technician you accepted touch the screen, press keys and move the selection for you.',
+    'consentData':
+        'To do this, the service can read what is shown on the screen and perform gestures, only during a connection you accepted. The technician sees your screen and can record the session. Aidorix does not keep this information and does not sell it.',
+    'consentChoice':
+        'You can refuse: the technician will see the screen but cannot use it. You can also turn this service off at any time in the settings.',
+    'consentYes':
+        'I agree, open settings',
+    'consentNo':
+        'No thanks',
+    'privacy':
+        'Privacy: aidorix.com/confidentialite',
     'intro': 'A technician can see and use this device to help you.',
     'warning':
         'A bank, a public office or a stranger who calls you must never ask for this ID.',
@@ -80,6 +108,20 @@ const _texts = {
     'source': 'Modified version of RustDesk, AGPL-3.0 licence. Source code: github.com/labiadh82/assistance-distance',
   },
   'ar': {
+    'consentTitle':
+        'السماح بالتحكم في هذا الجهاز',
+    'consentWhat':
+        'يستعمل Aidorix Assistance خدمة إمكانية الوصول في أندرويد (AccessibilityService). لها غرض واحد: السماح للفني الذي وافقت عليه بلمس الشاشة والضغط على الأزرار وتحريك التحديد نيابة عنك.',
+    'consentData':
+        'لهذا يمكن للخدمة قراءة ما يظهر على الشاشة وتنفيذ الحركات، فقط أثناء اتصال وافقت عليه. يرى الفني شاشتك ويمكنه تسجيل الجلسة. لا يحتفظ Aidorix بهذه المعلومات ولا يبيعها.',
+    'consentChoice':
+        'يمكنك الرفض: سيرى الفني الشاشة دون أن يستطيع استعمالها. ويمكنك أيضًا إيقاف هذه الخدمة في أي وقت من الإعدادات.',
+    'consentYes':
+        'أوافق، افتح الإعدادات',
+    'consentNo':
+        'لا شكرًا',
+    'privacy':
+        'الخصوصية: aidorix.com/confidentialite',
     'intro': 'يمكن للفني رؤية هذا الجهاز واستعماله لمساعدتك.',
     'warning': 'لا يحق لأي بنك أو إدارة أو شخص مجهول يتصل بك أن يطلب منك هذا المعرّف.',
     'start': 'بدء المساعدة',
@@ -109,6 +151,7 @@ const _texts = {
 
 class _AssistancePageState extends State<AssistancePage> {
   Timer? _timer;
+  bool _consent = false;
   final _language = PlatformDispatcher.instance.locale.languageCode;
 
   String t(String key) => (_texts[_language] ?? _texts['en']!)[key]!;
@@ -176,6 +219,7 @@ class _AssistancePageState extends State<AssistancePage> {
     final request = clients.where((c) => !c.authorized).firstOrNull;
     // Accepted before the screen can be shown, a technician would see nothing.
     if (request != null && model.mediaOk) return _request(model, request);
+    if (_consent && !model.inputOk) return _askConsent();
     if (clients.isNotEmpty) return _connected(model, clients);
     return [
       _text('Aidorix Assistance', wide ? 30 : 25, weight: FontWeight.w700),
@@ -244,8 +288,7 @@ class _AssistancePageState extends State<AssistancePage> {
                 label: t('allowInput'),
                 primary: true,
                 autofocus: true,
-                onPressed: () => AndroidPermissionManager.startAction(
-                    kActionAccessibilitySettings)),
+                onPressed: () => setState(() => _consent = true)),
           _Button(
               key: const ValueKey('stop'),
               label: t('stop'),
@@ -254,9 +297,37 @@ class _AssistancePageState extends State<AssistancePage> {
         ]),
       ],
       const SizedBox(height: 30),
-      _text(t('source'), 12, color: _muted),
+      _text('${t('privacy')}\n${t('source')}', 12, color: _muted),
     ];
   }
+
+  /// Google Play asks for this explanation, and a clear yes, before the accessibility settings open.
+  List<Widget> _askConsent() => [
+        _text(t('consentTitle'), 28, weight: FontWeight.w700),
+        const SizedBox(height: 14),
+        _text(t('consentWhat'), 18),
+        const SizedBox(height: 12),
+        _text(t('consentData'), 18),
+        const SizedBox(height: 12),
+        _text(t('consentChoice'), 18, color: _muted),
+        const SizedBox(height: 22),
+        _buttons([
+          _Button(
+              key: const ValueKey('consentYes'),
+              label: t('consentYes'),
+              primary: true,
+              autofocus: true,
+              onPressed: () {
+                setState(() => _consent = false);
+                AndroidPermissionManager.startAction(
+                    kActionAccessibilitySettings);
+              }),
+          _Button(
+              key: const ValueKey('consentNo'),
+              label: t('consentNo'),
+              onPressed: () => setState(() => _consent = false)),
+        ]),
+      ];
 
   List<Widget> _request(ServerModel model, Client client) => [
         _text(client.name, 34, weight: FontWeight.w700),
@@ -309,8 +380,7 @@ class _AssistancePageState extends State<AssistancePage> {
           _Button(
               label: t('allowInput'),
               primary: true,
-              onPressed: () => AndroidPermissionManager.startAction(
-                  kActionAccessibilitySettings)),
+              onPressed: () => setState(() => _consent = true)),
         ],
       ];
 

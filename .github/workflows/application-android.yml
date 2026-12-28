@@ -375,6 +375,68 @@ jobs:
           path: u/Aidorix.apk
           retention-days: 14
 
+  google-play:
+    needs: [android]
+    name: Fichier AAB pour Google Play
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.ANDROID_FLUTTER_VERSION }}
+
+      - name: Patch flutter
+        run: |
+          cd $(dirname $(dirname $(which flutter)))
+          if [[ "3.24.5" == ${{env.ANDROID_FLUTTER_VERSION}} ]]; then
+            git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+          fi
+
+      - name: Get Flutter packages (lockfile enforced)
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: assistance-a*
+          path: apks
+
+      - name: Fabriquer le AAB, sans signature
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64 PATH=$JAVA_HOME_17_X64/bin:$PATH
+          for a in "aarch64 arm64-v8a" "armv7 armeabi-v7a"; do set -- $a
+            mkdir -p flutter/android/app/src/main/jniLibs/$2
+            unzip -qjo apks/assistance-$1/*.apk lib/$2/librustdesk.so lib/$2/libc++_shared.so -d flutter/android/app/src/main/jniLibs/$2
+          done
+          sed -i "s/-Xmx1024M/-Xmx3g/" flutter/android/gradle.properties
+          sed -i "s/^ *signingConfig signingConfigs.release$//" flutter/android/app/build.gradle
+          cd flutter
+          AIDORIX_VARIANT=assistance flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number "$((105080 + GITHUB_RUN_NUMBER))"
+          mkdir ../aab; cp build/app/outputs/bundle/release/app-release.aab ../aab/Aidorix-Assistance-sans-signature.aab; cd ../aab
+          sha256sum *.aab; unzip -l *.aab | grep -E '\.so$|META-INF.*(RSA|SF)' || true
+          curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar /tmp/bt.jar validate --bundle=*.aab >/dev/null && echo "AAB valide"
+          java -jar /tmp/bt.jar dump manifest --bundle=*.aab | grep -E 'versionCode|package=|uses-permission |foregroundServiceType|targetSdk|uses-feature'
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: google-play-assistance
+          path: aab/*.aab
+          retention-days: 30
+
   essai-box:
     needs: [android]
     if: ${{ !cancelled() }}
