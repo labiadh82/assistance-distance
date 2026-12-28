@@ -75,6 +75,11 @@
 
         </activity>
 
+        <!-- QR code scanner of a library: Aidorix Assistance scans nothing. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            tools:node="remove" />
+
         <activity
             android:name=".PermissionRequestTransparentActivity"
             android:exported="false"
