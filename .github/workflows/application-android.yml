@@ -429,8 +429,8 @@ jobs:
           mkdir ../aab; cp build/app/outputs/bundle/release/app-release.aab ../aab/Aidorix-Assistance-sans-signature.aab; cd ../aab
           sha256sum *.aab; unzip -l *.aab | grep -E '\.so$|META-INF.*(RSA|SF)' || true
           curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
-          java -jar /tmp/bt.jar validate --bundle=*.aab >/dev/null && echo "AAB valide"
-          java -jar /tmp/bt.jar dump manifest --bundle=*.aab | grep -E 'versionCode|package=|uses-permission |foregroundServiceType|targetSdk|uses-feature'
+          java -jar /tmp/bt.jar validate --bundle=Aidorix-Assistance-sans-signature.aab >/dev/null && echo "AAB valide"
+          java -jar /tmp/bt.jar dump manifest --bundle=Aidorix-Assistance-sans-signature.aab | grep -E 'versionCode|package=|uses-permission |foregroundServiceType|targetSdk|uses-feature'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: google-play-assistance
