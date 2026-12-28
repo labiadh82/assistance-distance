@@ -1,0 +1,35 @@
+name: controle-aab
+'on': push
+permissions:
+  contents: read
+  actions: read
+jobs:
+  c:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/download-artifact@v5
+      with:
+        name: google-play-assistance
+        path: f
+        run-id: '52386683256'
+        github-token: ${{ github.token }}
+    - run: |
+        set +e
+        A=$(ls f/*.aab); curl -sSL -o bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+        echo "== Manifeste"; java -jar bt.jar dump manifest --bundle=$A > m.xml
+        grep -oE '(package|android:versionCode|android:versionName|android:minSdkVersion|android:targetSdkVersion|android:usesCleartextTraffic|android:debuggable)="[^"]*"' m.xml | sort -u
+        echo "== Composants sans exported (doit etre vide pour ceux de l'application)"
+        python3 - <<'Y'
+        import re
+        s=open('m.xml').read()
+        for t in re.findall(r'<(?:activity|service|receiver|provider)\b[^>]*>',s,re.S):
+            if 'android:exported' not in t: print('  ', re.search(r'android:name="([^"]+)"',t).group(1))
+        Y
+        echo "== Permissions"; grep -oE 'uses-permission android:name="[^"]+"' m.xml | sort -u
+        echo "== Types de service au premier plan"; grep -oE 'foregroundServiceType="[^"]+"' m.xml
+        echo "== Bibliotheques natives : alignement 16 Ko (0x4000 ou plus)"
+        mkdir x; cd x; unzip -q ../$A 'base/lib/*'; for f in base/lib/*/*.so; do echo "  $f $(readelf -lW $f | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' ')"; done; cd ..
+        echo "== Code reduit et obscurci par R8"; unzip -q -o $A 'base/dex/*' -d d; ls -l d/base/dex
+        for c in com/carriez/flutter_hbb/MainService ffi/FFI kotlin/collections/CollectionsKt androidx/core/app/NotificationCompat; do printf "  %-45s %s\n" $c "$(grep -c "L$c;" d/base/dex/*.dex | awk -F: '{s+=$2} END{print s}')"; done
+        echo "== Signature"; jarsigner -verify $A | head -2; keytool -printcert -jarfile $A | grep -E 'Owner|Valid|Signature algorithm'
+        echo "== Validation"; java -jar bt.jar validate --bundle=$A >/dev/null && echo "  AAB valide"
