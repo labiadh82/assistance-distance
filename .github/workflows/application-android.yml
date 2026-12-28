@@ -424,6 +424,8 @@ jobs:
           done
           sed -i "s/-Xmx1024M/-Xmx3g/" flutter/android/gradle.properties
           sed -i "s/^ *signingConfig signingConfigs.release$//" flutter/android/app/build.gradle
+          # Google Play demande Android 7 (SDK 24) au minimum ; les APK pour les box restent compatibles Android 5.1.
+          sed -i "s/minSdkVersion 22/minSdkVersion 24/" flutter/android/app/build.gradle; grep -n minSdkVersion flutter/android/app/build.gradle
           cd flutter
           AIDORIX_VARIANT=assistance flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number "$((105080 + GITHUB_RUN_NUMBER))"
           mkdir ../aab; cp build/app/outputs/bundle/release/app-release.aab ../aab/Aidorix-Assistance-sans-signature.aab; cd ../aab
