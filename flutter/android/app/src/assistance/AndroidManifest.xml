@@ -38,6 +38,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:banner="@drawable/banner"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true">
@@ -76,6 +77,7 @@
 
         <activity
             android:name=".PermissionRequestTransparentActivity"
+            android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@style/Transparent" />
 
